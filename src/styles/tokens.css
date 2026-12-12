@@ -1,0 +1,171 @@
+/*
+ * Design-Tokens für „Happen“ (KONZEPT.md, Abschnitt 9.2–9.4).
+ * Komponenten verwenden ausschließlich diese Variablen, nie Hex-Werte direkt.
+ * Hell/Dunkel folgt automatisch prefers-color-scheme.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Akzent (Koralle) */
+  --accent: #d85a30;
+  --accent-strong: #c2491f;
+  --on-accent: #ffffff;
+  --accent-soft: #faece7;
+
+  /* Kalorienring */
+  --ring-ok: #639922;
+  --ring-over: #d4537e;
+  --ring-track-alpha: 15%;
+  --ring-track-ok: color-mix(in srgb, var(--ring-ok) var(--ring-track-alpha), transparent);
+  --ring-track-over: color-mix(in srgb, var(--ring-over) var(--ring-track-alpha), transparent);
+
+  /* Makros */
+  --macro-protein: #7f77dd;
+  --macro-fat: #ef9f27;
+  --macro-carbs: #378add;
+  --macro-fiber: #1d9e75;
+  /* dunklere Stufe für den Überschuss-Abschnitt der Makrobalken */
+  --macro-over-mix: #000000;
+  --macro-over-amount: 35%;
+  --macro-track: color-mix(in srgb, var(--text) 8%, transparent);
+
+  /* Mahlzeiten: Kreis / Icon */
+  --meal-breakfast: #fac775;
+  --meal-breakfast-icon: #633806;
+  --meal-lunch: #9fe1cb;
+  --meal-lunch-icon: #085041;
+  --meal-dinner: #cecbf6;
+  --meal-dinner-icon: #3c3489;
+  --meal-snack: #f4c0d1;
+  --meal-snack-icon: #72243e;
+
+  /* Sport und Gewicht */
+  --sport: #993c1d;
+  --sport-circle: var(--accent-soft);
+  --weight-circle: color-mix(in srgb, var(--macro-carbs) 18%, var(--surface));
+  --weight-icon: #1f5f9e;
+
+  /* Flächen und Text (wie iOS) */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --text: #1c1c1e;
+  --text-2: #6b6b70;
+  --separator: #e5e5ea;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.2);
+  --scrim: rgba(0, 0, 0, 0.32);
+
+  /* Status */
+  --warning: #ba7517;
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  --danger: #e24b4a;
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --success: var(--ring-ok);
+
+  /* Schatten nur hell, sehr dezent */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-sheet: 0 -4px 24px rgba(0, 0, 0, 0.1);
+  --shadow-chip: 0 4px 12px rgba(0, 0, 0, 0.16);
+  --shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+  /* Typografie (Basis 17 px = 1rem, siehe global.css) */
+  --font: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --fs-title: 1.647rem; /* 28 */
+  --fs-ring: 2rem; /* 34 */
+  --fs-section: 1.176rem; /* 20 */
+  --fs-body: 1rem; /* 17 */
+  --fs-secondary: 0.882rem; /* 15 */
+  --fs-small: 0.765rem; /* 13 – Minimum */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Abstände (4-px-Raster) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --page-margin: 16px;
+
+  /* Radien */
+  --r-card: 16px;
+  --r-control: 12px;
+  --r-chip: 999px;
+  --r-sheet: 20px;
+
+  /* Touch und Layout */
+  --touch: 44px;
+  --icon-circle: 40px;
+  --icon-size: 20px;
+  --tabbar-height: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --content-max: 560px;
+
+  /* Bewegung */
+  --dur-fast: 150ms;
+  --dur: 250ms;
+  --dur-slow: 600ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #f0997b;
+    --accent-strong: #f5c4b3;
+    --on-accent: #4a1b0c;
+    --accent-soft: #4a1b0c;
+
+    --ring-ok: #97c459;
+    --ring-over: #ed93b1;
+    --ring-track-alpha: 25%;
+
+    --macro-protein: #afa9ec;
+    --macro-fat: #fac775;
+    --macro-carbs: #85b7eb;
+    --macro-fiber: #5dcaa5;
+    --macro-over-mix: #ffffff;
+    --macro-over-amount: 40%;
+
+    --meal-breakfast: #633806;
+    --meal-breakfast-icon: #fac775;
+    --meal-lunch: #085041;
+    --meal-lunch-icon: #9fe1cb;
+    --meal-dinner: #3c3489;
+    --meal-dinner-icon: #cecbf6;
+    --meal-snack: #72243e;
+    --meal-snack-icon: #f4c0d1;
+
+    --sport: #f0997b;
+    --weight-circle: #0c3a66;
+    --weight-icon: #85b7eb;
+
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-raised: #2c2c2e;
+    --text: #ffffff;
+    --text-2: #a1a1a6;
+    --separator: #38383a;
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-strong: rgba(118, 118, 128, 0.36);
+    --scrim: rgba(0, 0, 0, 0.6);
+
+    --warning: #fac775;
+    --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+    --danger: #f09595;
+    --danger-soft: color-mix(in srgb, var(--danger) 16%, var(--surface));
+
+    /* keine Schatten im Dunkelmodus */
+    --shadow-card: none;
+    --shadow-sheet: none;
+    --shadow-chip: none;
+    --shadow-segment: none;
+  }
+}

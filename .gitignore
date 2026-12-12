@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+coverage
+*.local
+.DS_Store
+# Rohdaten des BLS (nur das konvertierte JSON wird eingecheckt)
+data-raw/
+screenshots/
