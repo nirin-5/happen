@@ -50,9 +50,9 @@ describe('Eigenes Training', () => {
     expect(customKcal(-10, 30, 1800).net).toBe(0);
   });
 
-  it('heißt wie eingegeben oder „Eigenes Training“', () => {
+  it('heißt wie eingegeben oder „Eigener Sport“', () => {
     expect(activityName({ activityId: CUSTOM_ACTIVITY, name: '  Spinning ' })).toBe('Spinning');
-    expect(activityName({ activityId: CUSTOM_ACTIVITY })).toBe('Eigenes Training');
+    expect(activityName({ activityId: CUSTOM_ACTIVITY })).toBe('Eigener Sport');
     expect(activityName({ activityId: 'krafttraining' })).toBe('Krafttraining');
   });
 

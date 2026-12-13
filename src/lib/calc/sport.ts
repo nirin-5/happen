@@ -18,7 +18,7 @@ export function sportCredit(net: number, share: number): number {
   return Math.max(0, net) * Math.min(1, Math.max(0, share));
 }
 
-/** Eigenes Training: aktive kcal sind schon netto; brutto = netto + Ruheumsatz während des Trainings */
+/** Eigener Sport: aktive kcal sind schon netto; brutto = netto + Ruheumsatz während des Trainings */
 export function customKcal(activeKcal: number, minutes: number, bmr: number): SportKcal {
   const net = Math.max(0, activeKcal);
   return { gross: net + (bmr / 24) * (Math.max(0, minutes) / 60), net };

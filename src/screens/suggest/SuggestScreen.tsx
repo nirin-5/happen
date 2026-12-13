@@ -86,7 +86,7 @@ export function SuggestScreen({ date, meal }: { date: ISODate; meal: MealId }) {
   };
 
   return (
-    <Page title="Vorschläge" back noTabbar className="suggest">
+    <Page title="Vorschläge" back={dayPath(date)} noTabbar className="suggest">
       <div className="stack">
         <Card className="suggest__budget">
           <span className="suggest__meal">

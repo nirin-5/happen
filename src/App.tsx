@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { Route, Router, Switch, useLocation } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { TabBar } from './components/TabBar';
@@ -48,6 +48,17 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
 const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//, /^\/rezept-idee/];
 
+/**
+ * Neue Seite beginnt oben – vor dem ersten Zeichnen. Steht vor den Routen, damit das vor dem
+ * Fokus eines Eingabefelds der neuen Seite passiert (sonst scrollt iOS sichtbar dorthin).
+ */
+function ScrollReset({ location }: { location: string }) {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
+  return null;
+}
+
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
   const [location] = useLocation();
@@ -58,13 +69,10 @@ function Shell() {
   useEffect(() => {
     requestPersistOnce();
   }, []);
-  // neue Seite beginnt oben
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location]);
   return (
     <div className="app">
       <UpdatePrompt />
+      <ScrollReset location={location} />
       <Switch>
         <Route path="/">{() => <Today />}</Route>
         <Route path="/tag/:date">{(p) => (ISO.test(p.date) ? <Today key={p.date} date={p.date} /> : <Today />)}</Route>

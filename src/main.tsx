@@ -9,8 +9,10 @@ import './styles/global.css';
 import './styles/components.css';
 import { cachedTheme } from './db/theme';
 import { applyTheme } from './app/theme';
+import { trackNavigation } from './app/navStack';
 
 applyTheme(cachedTheme());
+trackNavigation();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

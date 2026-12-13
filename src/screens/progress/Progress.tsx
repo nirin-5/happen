@@ -51,12 +51,13 @@ export function Progress() {
   const body = useBodyTile();
   if (data === null) return <Redirect to="/willkommen" replace />;
 
-  const tiles: TileDef[] = data
-    ? [weightTile(data, range, today), kcalTile(data, range), proteinTile(data, range), macroTile(data, range), microTile(data, range)].filter(
-        (t): t is TileDef => !!t,
-      )
-    : [];
-  if (body) tiles.push(body);
+  // Körpermaße oben rechts neben dem Gewicht; erst anzeigen, wenn alles geladen ist (sonst springt die Reihenfolge)
+  const tiles: TileDef[] =
+    data && body
+      ? [weightTile(data, range, today), body, kcalTile(data, range), proteinTile(data, range), macroTile(data, range), microTile(data, range)].filter(
+          (t): t is TileDef => !!t,
+        )
+      : [];
 
   return (
     <Page title="Fortschritt">

@@ -1594,6 +1594,11 @@ select.input {
 .quick-item--active .quick-item__label {
   font-weight: var(--fw-semibold);
 }
+.sport-grid {
+  /* alle Kacheln gleich groß, auch wenn ein Name umbricht */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
 .sport-grid .quick-item {
   min-height: 88px;
 }

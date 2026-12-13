@@ -36,28 +36,27 @@ export interface RecipeRequest {
 
 const UNIT_IDS = UNITS.map((u) => u.id);
 
-/** Antwortformat (JSON Schema, von Gemini als responseJsonSchema unterstützt) */
+/**
+ * Antwortformat (JSON Schema, von Gemini als responseJsonSchema unterstützt). Bewusst schlank: Aufzählungen,
+ * Grenzen und Beschreibungen vervielfachen die Zustände, die Google prüft – bei drei Rezepten lehnt es
+ * ein ausführliches Schema ab („too many states for serving“). Die Regeln stehen deshalb im Prompt,
+ * die Prüfung macht parseRecipeIdeas.
+ */
 export const RECIPE_SCHEMA = {
   type: 'object',
   properties: {
-    name: { type: 'string', description: 'Kurzer deutscher Rezeptname' },
-    servings: { type: 'integer', minimum: 1, maximum: 8 },
-    prepMinutes: { type: 'integer', minimum: 1, maximum: 240, description: 'Gesamtzeit in Minuten' },
+    name: { type: 'string' },
+    servings: { type: 'integer' },
+    prepMinutes: { type: 'integer' },
     ingredients: {
       type: 'array',
-      minItems: 1,
-      maxItems: 20,
       items: {
         type: 'object',
-        properties: {
-          name: { type: 'string', description: 'Zutat auf Deutsch, ohne Marke, möglichst wie im Supermarkt' },
-          amount: { type: 'number', minimum: 0, description: 'Menge für alle Portionen zusammen' },
-          unit: { type: 'string', enum: UNIT_IDS },
-        },
+        properties: { name: { type: 'string' }, amount: { type: 'number' }, unit: { type: 'string' } },
         required: ['name', 'amount', 'unit'],
       },
     },
-    steps: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string' } },
+    steps: { type: 'array', items: { type: 'string' } },
   },
   required: ['name', 'servings', 'prepMinutes', 'ingredients', 'steps'],
   propertyOrdering: ['name', 'servings', 'prepMinutes', 'ingredients', 'steps'],
@@ -66,9 +65,7 @@ export const RECIPE_SCHEMA = {
 /** Mehrere Vorschläge in einer Antwort */
 export const RECIPES_SCHEMA = {
   type: 'object',
-  properties: {
-    recipes: { type: 'array', minItems: IDEA_COUNT, maxItems: IDEA_COUNT, items: RECIPE_SCHEMA },
-  },
+  properties: { recipes: { type: 'array', items: RECIPE_SCHEMA } },
   required: ['recipes'],
 } as const;
 
@@ -76,10 +73,16 @@ export const SYSTEM_INSTRUCTION = [
   'Du bist ein Kochassistent in einer Kalorienzähler-App in Deutschland.',
   `Schlage genau ${IDEA_COUNT} alltagstaugliche Rezepte vor, die sich deutlich unterscheiden (andere Hauptzutat oder Zubereitungsart).`,
   'Verwende gängige Zutaten aus deutschen Supermärkten, deutsche Namen ohne Marken und metrische Mengen.',
-  'Gib Mengen in g oder ml an; EL, TL, Prise, Stück, Scheibe oder Zehe nur, wo es üblich ist.',
+  `Erlaubte Einheiten: ${UNIT_IDS.join(', ')}. Gib Mengen in g oder ml an; EL, TL, Prise, Stück, Scheibe oder Zehe nur, wo es üblich ist.`,
   'Mengen gelten für alle Portionen zusammen. Gib keine Nährwerte an.',
+  'Rezeptname kurz, auf Deutsch. Höchstens 15 Zutaten und 10 Schritte pro Rezept, prepMinutes ist die Gesamtzeit in Minuten.',
   'Schreibe die Zubereitung in kurzen Schritten auf Deutsch, in der Du-Form.',
 ].join(' ');
+
+/** Für Anfragen ohne Schema: das Format als Beispiel im Prompt */
+export const FORMAT_HINT =
+  'Antworte nur mit JSON in genau dieser Form: {"recipes":[{"name":"…","servings":2,"prepMinutes":20,' +
+  '"ingredients":[{"name":"…","amount":150,"unit":"g"}],"steps":["…"]}]}';
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
 
@@ -138,9 +141,12 @@ export function parseUnit(raw: unknown): Unit | null {
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+/** JSON aus der Antwort; ohne Schema packt Gemini es gern in einen Codeblock (```json … ```) */
 function parseJson(text: string | undefined): unknown {
+  const t = (text ?? '').trim();
+  const fenced = /^```[a-z]*\s*([\s\S]*?)\s*```$/i.exec(t);
   try {
-    return JSON.parse(text ?? '');
+    return JSON.parse(fenced ? fenced[1] : t);
   } catch {
     throw new GeminiError('invalid');
   }
@@ -315,16 +321,21 @@ export const REQUEST_TIMEOUT_MS = 90_000;
 /** 400 ohne Schlüsselproblem: Google kennt eine Einstellung der Anfrage nicht */
 const isBadRequest = (e: unknown) => statusOf(e) === 400 && !/api key|api_key/i.test(String((e as { message?: unknown })?.message ?? ''));
 
+/** 400 wegen des Antwortformats („too many states“, „schema is too complex“): ohne Schema weiterfragen */
+const isSchemaRejected = (e: unknown) => /\bschema\b|too many states/i.test(String((e as { message?: unknown })?.message ?? ''));
+
 /**
  * Versuche von ausführlich bis schlicht. Ein Rezept braucht kein langes Nachdenken – das spart Wartezeit
  * (lange stille Verbindungen bricht iOS gern ab). Lehnt Google eine Einstellung ab, geht es ohne sie weiter,
- * zuletzt über die ältere Schnittstelle v1beta.
+ * dann über die ältere Schnittstelle v1beta und zuletzt ohne Schema, mit dem Format als Beispiel im Prompt.
  */
-const ATTEMPTS: { lowThinking: boolean; apiVersion?: string }[] = [
-  { lowThinking: true },
-  { lowThinking: false },
-  { lowThinking: true, apiVersion: 'v1beta' },
-  { lowThinking: false, apiVersion: 'v1beta' },
+const ATTEMPTS: { lowThinking: boolean; schema: boolean; apiVersion?: string }[] = [
+  { lowThinking: true, schema: true },
+  { lowThinking: false, schema: true },
+  { lowThinking: true, schema: true, apiVersion: 'v1beta' },
+  { lowThinking: false, schema: true, apiVersion: 'v1beta' },
+  { lowThinking: true, schema: false },
+  { lowThinking: false, schema: false },
 ];
 
 export async function requestRecipes(opts: { apiKey: string; model: string; request: RecipeRequest; signal?: AbortSignal }): Promise<RecipeIdea[]> {
@@ -344,11 +355,11 @@ export async function requestRecipes(opts: { apiKey: string; model: string; requ
     const call = (a: (typeof ATTEMPTS)[number]) =>
       (a.apiVersion ? new sdk.GoogleGenAI({ apiKey: opts.apiKey, apiVersion: a.apiVersion }) : ai).models.generateContent({
         model: opts.model,
-        contents: buildRecipePrompt(opts.request),
+        contents: a.schema ? buildRecipePrompt(opts.request) : `${buildRecipePrompt(opts.request)}\n${FORMAT_HINT}`,
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
           responseMimeType: 'application/json',
-          responseJsonSchema: RECIPES_SCHEMA,
+          ...(a.schema ? { responseJsonSchema: RECIPES_SCHEMA } : {}),
           temperature: 1,
           ...(a.lowThinking ? { thinkingConfig: { thinkingLevel: sdk.ThinkingLevel.LOW } } : {}),
           abortSignal: ctrl.signal,
@@ -356,13 +367,16 @@ export async function requestRecipes(opts: { apiKey: string; model: string; requ
       });
     let res: Awaited<ReturnType<typeof call>> | undefined;
     let lastError: unknown;
+    let schemaRejected = false;
     for (const attempt of ATTEMPTS) {
+      if (attempt.schema && schemaRejected) continue;
       try {
         res = await call(attempt);
         break;
       } catch (e) {
         if (!isBadRequest(e)) throw e;
         lastError = e;
+        schemaRejected ||= isSchemaRejected(e);
       }
     }
     if (!res) throw lastError;

@@ -13,6 +13,8 @@ import {
   pickTextModels,
   probeFailure,
   RECIPE_SCHEMA,
+  RECIPES_SCHEMA,
+  SYSTEM_INSTRUCTION,
   usableModels,
 } from './gemini';
 import { exclusionTerm, ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
@@ -40,9 +42,12 @@ describe('Gemini: Prompt und Schema', () => {
     );
   });
 
-  it('erlaubt nur bekannte Einheiten und keine Nährwerte im Schema', () => {
-    expect(RECIPE_SCHEMA.properties.ingredients.items.properties.unit.enum).toContain('EL');
+  it('nennt die Einheiten im Prompt und hält das Schema schlank, ohne Nährwerte', () => {
+    expect(SYSTEM_INSTRUCTION).toContain('Erlaubte Einheiten: g, kg, ml, l, EL, TL');
     expect(Object.keys(RECIPE_SCHEMA.properties)).not.toContain('kcal');
+    // Aufzählungen und Grenzen vervielfachen Googles Zustände („too many states for serving“)
+    const json = JSON.stringify(RECIPES_SCHEMA);
+    expect(json).not.toMatch(/"enum"|"minItems"|"maxItems"|"minimum"|"maximum"|"description"/);
   });
 });
 

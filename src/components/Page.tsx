@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { CaretLeft } from './icons';
+import { goBack } from '../app/navStack';
 
 export function Page({
   title,
@@ -14,7 +15,7 @@ export function Page({
 }: {
   title: string;
   children: ReactNode;
-  /** Zurück-Ziel; true = Browser-Verlauf */
+  /** Zurück-Ziel; true = vorige Seite im Verlauf (ohne Verlauf: Heute) */
   back?: string | true;
   actions?: ReactNode;
   titleExtra?: ReactNode;
@@ -33,7 +34,7 @@ export function Page({
             type="button"
             className="icon-btn icon-btn--accent page__back"
             aria-label="Zurück"
-            onClick={() => (back === true ? history.back() : navigate(back))}
+            onClick={() => goBack(navigate, back === true ? undefined : back)}
           >
             <CaretLeft size={24} weight="bold" />
           </button>

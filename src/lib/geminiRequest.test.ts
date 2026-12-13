@@ -16,7 +16,7 @@ vi.mock('@google/genai', () => ({
   Modality: { TEXT: 'TEXT', IMAGE: 'IMAGE' },
 }));
 
-import { GeminiError, RECIPES_SCHEMA, REQUEST_TIMEOUT_MS, requestRecipeImage, requestRecipes } from './gemini';
+import { FORMAT_HINT, GeminiError, RECIPES_SCHEMA, REQUEST_TIMEOUT_MS, requestRecipeImage, requestRecipes } from './gemini';
 
 const IDEA = JSON.stringify({
   name: 'Linsensuppe',
@@ -73,7 +73,22 @@ describe('Rezeptanfrage', () => {
     const e = (await run().catch((x: unknown) => x)) as GeminiError;
     expect(e.kind).toBe('unknown');
     expect(e.detail).toBe('ApiError: HTTP 400: INVALID_ARGUMENT: Unknown name "x"');
-    expect(generateContent).toHaveBeenCalledTimes(4);
+    expect(generateContent).toHaveBeenCalledTimes(6);
+  });
+
+  it('fragt ohne Schema weiter, wenn Google das Schema zu groß findet', async () => {
+    const tooManyStates = Object.assign(
+      new Error('{"error":{"code":400,"message":"The specified schema produces a constraint that has too many states for serving.","status":"INVALID_ARGUMENT"}}'),
+      { status: 400, name: 'ApiError' },
+    );
+    generateContent.mockRejectedValueOnce(tooManyStates).mockResolvedValueOnce({ text: '```json\n' + JSON.stringify({ recipes: [JSON.parse(IDEA)] }) + '\n```' });
+    await expect(run()).resolves.toMatchObject([{ name: 'Linsensuppe' }]);
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    const second = generateContent.mock.calls[1][0];
+    expect(second.config.responseJsonSchema).toBeUndefined();
+    expect(second.config.responseMimeType).toBe('application/json');
+    expect(second.contents).toContain(FORMAT_HINT);
+    expect(generateContent.mock.calls[0][0].contents).not.toContain(FORMAT_HINT);
   });
 
   it('fragt bei falschem Schlüssel nicht doppelt', async () => {

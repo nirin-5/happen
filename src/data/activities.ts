@@ -108,7 +108,7 @@ export const ACTIVITIES: ActivityDef[] = [
   },
   {
     id: 'schwimmen',
-    name: 'Kraul\u00adschwimmen',
+    name: 'Schwimmen',
     levels: {
       light: { code: '18292', met: 5.8, label: 'langsam', compendium: 'Swimming, crawl, slow speed, 30-45 yards/minute, moderate effort' },
       medium: { code: '18290', met: 8.0, label: 'mittleres Tempo', compendium: 'Swimming, crawl, medium speed, ~50 yards/minute, vigorous effort' },
@@ -155,9 +155,9 @@ export const ACTIVITIES: ActivityDef[] = [
 
 export const ACTIVITY_BY_ID: Record<string, ActivityDef> = Object.fromEntries(ACTIVITIES.map((a) => [a.id, a]));
 
-/** Eigenes Training: Name, Dauer und aktive kcal gibt man selbst ein (z. B. von der Fitnessuhr) */
+/** Eigener Sport: Name, Dauer und aktive kcal gibt man selbst ein (z. B. von der Fitnessuhr) */
 export const CUSTOM_ACTIVITY = 'eigenes';
-export const CUSTOM_ACTIVITY_NAME = 'Eigenes Training';
+export const CUSTOM_ACTIVITY_NAME = 'Eigener Sport';
 
 /** Anzeigename eines Trainings oder einer Vorlage */
 export function activityName(a: { activityId: string; name?: string }): string {
