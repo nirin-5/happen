@@ -4,7 +4,8 @@
 import { UNITS, type Unit } from '../data/units';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
-/** Vorauswahl, solange die Modellliste noch nicht mit dem Schlüssel abgefragt wurde */
+/** So viele Vorschläge liefert eine Anfrage */
+export const IDEA_COUNT = 3;
 
 export const WISHES = ['schnell', 'warm', 'Meal-Prep', 'vegetarisch'] as const;
 export type Wish = (typeof WISHES)[number];
@@ -62,9 +63,18 @@ export const RECIPE_SCHEMA = {
   propertyOrdering: ['name', 'servings', 'prepMinutes', 'ingredients', 'steps'],
 } as const;
 
+/** Mehrere Vorschläge in einer Antwort */
+export const RECIPES_SCHEMA = {
+  type: 'object',
+  properties: {
+    recipes: { type: 'array', minItems: IDEA_COUNT, maxItems: IDEA_COUNT, items: RECIPE_SCHEMA },
+  },
+  required: ['recipes'],
+} as const;
+
 export const SYSTEM_INSTRUCTION = [
   'Du bist ein Kochassistent in einer Kalorienzähler-App in Deutschland.',
-  'Schlage genau ein alltagstaugliches Rezept vor.',
+  `Schlage genau ${IDEA_COUNT} alltagstaugliche Rezepte vor, die sich deutlich unterscheiden (andere Hauptzutat oder Zubereitungsart).`,
   'Verwende gängige Zutaten aus deutschen Supermärkten, deutsche Namen ohne Marken und metrische Mengen.',
   'Gib Mengen in g oder ml an; EL, TL, Prise, Stück, Scheibe oder Zehe nur, wo es üblich ist.',
   'Mengen gelten für alle Portionen zusammen. Gib keine Nährwerte an.',
@@ -128,15 +138,43 @@ export function parseUnit(raw: unknown): Unit | null {
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-/** Antworttext prüfen und in ein Rezept übersetzen; wirft GeminiError('invalid') bei Unbrauchbarem */
-export function parseRecipeIdea(text: string | undefined): RecipeIdea {
-  let raw: unknown;
+function parseJson(text: string | undefined): unknown {
   try {
-    raw = JSON.parse(text ?? '');
+    return JSON.parse(text ?? '');
   } catch {
     throw new GeminiError('invalid');
   }
-  if (!raw || typeof raw !== 'object') throw new GeminiError('invalid');
+}
+
+/** Antworttext prüfen und in ein Rezept übersetzen; wirft GeminiError('invalid') bei Unbrauchbarem */
+export function parseRecipeIdea(text: string | undefined): RecipeIdea {
+  const idea = ideaFromObject(parseJson(text));
+  if (!idea) throw new GeminiError('invalid');
+  return idea;
+}
+
+/** Mehrere Vorschläge: unbrauchbare fallen weg, gleiche Namen nur einmal; ohne brauchbaren GeminiError('invalid') */
+export function parseRecipeIdeas(text: string | undefined): RecipeIdea[] {
+  const raw = parseJson(text);
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object' && Array.isArray((raw as { recipes?: unknown }).recipes)
+      ? (raw as { recipes: unknown[] }).recipes
+      : [raw];
+  const seen = new Set<string>();
+  const ideas: RecipeIdea[] = [];
+  for (const item of list.slice(0, IDEA_COUNT + 2)) {
+    const idea = ideaFromObject(item);
+    if (!idea || seen.has(idea.name.toLowerCase())) continue;
+    seen.add(idea.name.toLowerCase());
+    ideas.push(idea);
+  }
+  if (!ideas.length) throw new GeminiError('invalid');
+  return ideas.slice(0, IDEA_COUNT);
+}
+
+function ideaFromObject(raw: unknown): RecipeIdea | null {
+  if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   const name = clean(o.name, 80);
   const servings = Math.round(Number(o.servings));
@@ -152,7 +190,7 @@ export function parseRecipeIdea(text: string | undefined): RecipeIdea {
   }
   const steps = (Array.isArray(o.steps) ? o.steps : []).map((s) => clean(s, 400)).filter(Boolean).slice(0, 12);
   const prep = Math.round(Number(o.prepMinutes));
-  if (!name || !(servings >= 1 && servings <= 12) || ingredients.length === 0) throw new GeminiError('invalid');
+  if (!name || !(servings >= 1 && servings <= 12) || ingredients.length === 0) return null;
   return { name, servings, prepMinutes: prep > 0 && prep <= 600 ? prep : null, ingredients, steps };
 }
 
@@ -289,7 +327,7 @@ const ATTEMPTS: { lowThinking: boolean; apiVersion?: string }[] = [
   { lowThinking: false, apiVersion: 'v1beta' },
 ];
 
-export async function requestRecipe(opts: { apiKey: string; model: string; request: RecipeRequest; signal?: AbortSignal }): Promise<RecipeIdea> {
+export async function requestRecipes(opts: { apiKey: string; model: string; request: RecipeRequest; signal?: AbortSignal }): Promise<RecipeIdea[]> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
   const ctrl = new AbortController();
   const forward = () => ctrl.abort();
@@ -310,7 +348,7 @@ export async function requestRecipe(opts: { apiKey: string; model: string; reque
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
           responseMimeType: 'application/json',
-          responseJsonSchema: RECIPE_SCHEMA,
+          responseJsonSchema: RECIPES_SCHEMA,
           temperature: 1,
           ...(a.lowThinking ? { thinkingConfig: { thinkingLevel: sdk.ThinkingLevel.LOW } } : {}),
           abortSignal: ctrl.signal,
@@ -329,7 +367,7 @@ export async function requestRecipe(opts: { apiKey: string; model: string; reque
     }
     if (!res) throw lastError;
     if (!res.text) throw new GeminiError(res.promptFeedback?.blockReason ? 'blocked' : 'invalid');
-    return parseRecipeIdea(res.text);
+    return parseRecipeIdeas(res.text);
   } catch (e) {
     if (timedOut) throw new GeminiError('timeout', undefined, `keine Antwort nach ${REQUEST_TIMEOUT_MS / 1000} s`);
     if (opts.signal?.aborted) throw new DOMException('abgebrochen', 'AbortError');
@@ -357,17 +395,101 @@ export function pickTextModels(models: { name?: string; supportedActions?: strin
   });
 }
 
-/** Schlüssel prüfen und verfügbare Modelle abfragen */
-export async function listTextModels(apiKey: string): Promise<string[]> {
+type ModelInfo = { name?: string; supportedActions?: string[] };
+
+async function listAllModels(apiKey: string): Promise<ModelInfo[]> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
   try {
     const { ai } = await client(apiKey);
     const pager = await ai.models.list({ config: { pageSize: 100 } });
-    const all: { name?: string; supportedActions?: string[] }[] = [];
+    const all: ModelInfo[] = [];
     for await (const m of pager) all.push(m);
-    return pickTextModels(all);
+    return all;
   } catch (e) {
     throw toGeminiError(e);
+  }
+}
+
+/** Schlüssel prüfen und verfügbare Modelle abfragen */
+export async function listTextModels(apiKey: string): Promise<string[]> {
+  return pickTextModels(await listAllModels(apiKey));
+}
+
+// ---------- Bilder zu Rezeptideen ----------
+
+/** Gemini-Modelle, die Bilder erzeugen können (Imagen nutzt eine andere Schnittstelle); Flash und fertige Versionen zuerst */
+export function pickImageModels(models: ModelInfo[]): string[] {
+  const ids = models
+    .filter((m) => (m.supportedActions ?? []).includes('generateContent'))
+    .map((m) => (m.name ?? '').replace(/^models\//, ''))
+    .filter((id) => id.startsWith('gemini') && id.includes('image'));
+  const rank = (id: string) => (id.includes('flash') ? 0 : 2) + (id.includes('preview') ? 1 : 0);
+  return [...new Set(ids)].sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, 'en', { numeric: true }));
+}
+
+/** Bildbeschreibung: nur Gericht und Hauptzutaten, nichts Persönliches */
+export function imagePrompt(idea: Pick<RecipeIdea, 'name' | 'ingredients'>): string {
+  const main = idea.ingredients
+    .slice(0, 6)
+    .map((i) => i.name)
+    .join(', ');
+  return [
+    `Appetizing, realistic food photograph of the finished dish "${idea.name}" (main ingredients: ${main}).`,
+    'Served on a simple plate on a kitchen table, natural daylight, shot from a 45-degree angle, shallow depth of field.',
+    'No text, no labels, no people, no hands.',
+  ].join(' ');
+}
+
+export const IMAGE_TIMEOUT_MS = 60_000;
+
+/** Ein Bild zum Rezept; liefert eine data:-URL */
+export async function requestRecipeImage(opts: {
+  apiKey: string;
+  model: string;
+  idea: Pick<RecipeIdea, 'name' | 'ingredients'>;
+  signal?: AbortSignal;
+}): Promise<string> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
+  const ctrl = new AbortController();
+  const forward = () => ctrl.abort();
+  if (opts.signal?.aborted) ctrl.abort();
+  else opts.signal?.addEventListener('abort', forward, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, IMAGE_TIMEOUT_MS);
+  try {
+    const { ai, sdk } = await client(opts.apiKey);
+    const call = (aspect: boolean) =>
+      ai.models.generateContent({
+        model: opts.model,
+        contents: imagePrompt(opts.idea),
+        config: {
+          responseModalities: [sdk.Modality.TEXT, sdk.Modality.IMAGE],
+          ...(aspect ? { imageConfig: { aspectRatio: '4:3' } } : {}),
+          abortSignal: ctrl.signal,
+        },
+      });
+    let res: Awaited<ReturnType<typeof call>>;
+    try {
+      res = await call(true);
+    } catch (e) {
+      // ältere Bildmodelle kennen das Seitenverhältnis nicht
+      if (!isBadRequest(e)) throw e;
+      res = await call(false);
+    }
+    const part = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+    if (!part?.inlineData?.data) throw new GeminiError(res.promptFeedback?.blockReason ? 'blocked' : 'invalid');
+    return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+  } catch (e) {
+    if (timedOut) throw new GeminiError('timeout', undefined, `kein Bild nach ${IMAGE_TIMEOUT_MS / 1000} s`);
+    if (opts.signal?.aborted) throw new DOMException('abgebrochen', 'AbortError');
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw toGeminiError(e);
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', forward);
   }
 }
 
@@ -391,13 +513,21 @@ export function probeFailure(results: ProbeResult[]): GeminiErrorKind {
   return 'model';
 }
 
+/** Höchstens so viele Bildmodelle ausprobieren */
+export const MAX_IMAGE_PROBES = 2;
+
 /**
- * Schlüssel prüfen und jedes Flash-Modell mit einer winzigen Anfrage ausprobieren.
- * Gibt die nutzbaren Modelle in der Reihenfolge der Liste zurück.
+ * Schlüssel prüfen und jedes Flash-Modell mit einer winzigen Anfrage ausprobieren, dazu bis zu zwei Bildmodelle.
+ * Gibt die nutzbaren Textmodelle in der Reihenfolge der Liste zurück und das erste nutzbare Bildmodell.
  */
-export async function checkModels(apiKey: string, onProgress?: (done: number, total: number) => void): Promise<{ usable: string[]; tested: number }> {
-  const candidates = (await listTextModels(apiKey)).slice(0, MAX_PROBES);
+export async function checkModels(
+  apiKey: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ usable: string[]; tested: number; imageModel: string | null }> {
+  const all = await listAllModels(apiKey);
+  const candidates = pickTextModels(all).slice(0, MAX_PROBES);
   if (!candidates.length) throw new GeminiError('model', undefined, 'keine Flash-Modelle in der Liste');
+  const imageCandidates = pickImageModels(all).slice(0, MAX_IMAGE_PROBES);
   const { ai } = await client(apiKey);
   const probe = async (model: string): Promise<ProbeResult> => {
     try {
@@ -411,21 +541,23 @@ export async function checkModels(apiKey: string, onProgress?: (done: number, to
       return e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : classifyError(e);
     }
   };
+  const jobs = [...candidates, ...imageCandidates];
   const results = new Map<string, ProbeResult>();
-  const queue = [...candidates];
+  const queue = [...jobs];
   let done = 0;
-  onProgress?.(0, candidates.length);
+  onProgress?.(0, jobs.length);
   // drei gleichzeitig: schneller, ohne das Minutenlimit eines Modells zu reizen
   const worker = async () => {
     while (queue.length) {
       const m = queue.shift()!;
       results.set(m, await probe(m));
-      onProgress?.(++done, candidates.length);
+      onProgress?.(++done, jobs.length);
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   const ordered = candidates.map((m) => [m, results.get(m)!] as [string, ProbeResult]);
   const usable = usableModels(ordered);
   if (!usable.length) throw new GeminiError(probeFailure(ordered.map(([, r]) => r)));
-  return { usable, tested: candidates.length };
+  const imageModel = imageCandidates.find((m) => results.get(m) === 'ok') ?? null;
+  return { usable, tested: candidates.length, imageModel };
 }

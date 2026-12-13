@@ -126,6 +126,8 @@ export interface Recipe {
   tags: string[];
   source: 'manual' | 'gemini';
   prepMinutes?: number;
+  /** Bild (verkleinerte data:-URL), z. B. von Gemini erzeugt */
+  image?: string;
   updatedAt: number;
 }
 

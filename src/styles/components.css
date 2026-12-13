@@ -2452,6 +2452,43 @@ html:has(.scanner) .toast-layer {
   margin-left: var(--sp-2);
   color: var(--text-2);
 }
+/* Rezept mit Bild: Vorschaubild rechts neben dem Text */
+.recipe-card--img {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  row-gap: var(--sp-1);
+  align-content: start;
+}
+.recipe-card--img > :not(.recipe-card__img) {
+  grid-column: 1;
+}
+.recipe-card__img {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--r-control);
+  background: var(--fill);
+}
+.recipe__figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.recipe__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+.ingredient-list__exclude {
+  margin-right: calc(-1 * var(--sp-2));
+}
 .recipe-card__missing {
   font-size: var(--fs-small);
   color: var(--warning-ink);
@@ -3192,6 +3229,129 @@ html:has(.scanner) .toast-layer {
   color: var(--text-2);
   white-space: nowrap;
 }
+/* Zutatenzeile der Idee: Zeile zum Prüfen plus Knopf für die Ausschlussliste */
+.idea-ings__row {
+  display: flex;
+  align-items: center;
+}
+.idea-ings__row .idea-ing {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--sp-2);
+}
+.idea-ings__exclude {
+  flex: none;
+  margin-right: var(--sp-1);
+}
+
+/* Auswahl unter mehreren Vorschlägen */
+.idea-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.idea-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.idea-card:active {
+  background: var(--fill);
+}
+.idea-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.idea-card__name {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-stretch: var(--heading-stretch);
+  line-height: 1.25;
+}
+.idea-card__kcal {
+  font-weight: var(--fw-semibold);
+}
+.idea-card__unit {
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-secondary);
+  color: var(--text-2);
+}
+.idea-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.idea-card__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.idea-card__fit {
+  color: var(--success-ink);
+}
+
+/* Bild zur Idee */
+.idea-img {
+  flex: none;
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+}
+.idea-img--large {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-card);
+}
+.idea-img--empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--sp-2);
+  color: var(--accent-ink);
+}
+.idea-img__text {
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-medium);
+}
+.idea-img--loading {
+  background: linear-gradient(100deg, var(--accent-soft) 35%, var(--surface) 50%, var(--accent-soft) 65%);
+  background-size: 300% 100%;
+  animation: idea-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes idea-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-img--loading {
+    animation: none;
+  }
+}
+
 .idea-loading {
   display: flex;
   flex-direction: column;

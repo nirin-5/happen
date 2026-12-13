@@ -2,7 +2,8 @@
 // Zur Wahl stehen nur Modelle, die bei der Prüfung mit dem Schlüssel geantwortet haben.
 import { useEffect, useId, useRef, useState } from 'react';
 import { Page } from '../../components/Page';
-import { Banner, Button, Card, ExtLink } from '../../components/ui';
+import { Banner, Button, Card, ExtLink, ListGroup } from '../../components/ui';
+import { SwitchRow } from '../../components/fields';
 import { CheckCircle, Eye, EyeSlash, Warning } from '../../components/icons';
 import { setSettings, useSettings } from '../../db/settings';
 import { useOnline } from '../../app/useOnline';
@@ -40,9 +41,14 @@ export function GeminiSettings() {
   const test = async (key: string) => {
     setCheck({ state: 'checking', done: 0, total: 0 });
     try {
-      const { usable, tested } = await checkModels(key, (done, total) => setCheck({ state: 'checking', done, total }));
+      const { usable, tested, imageModel } = await checkModels(key, (done, total) => setCheck({ state: 'checking', done, total }));
       const switchTo = usable.includes(model) ? null : usable[0];
-      await setSettings({ geminiModels: usable, geminiCheckedAt: Date.now(), ...(switchTo ? { geminiModel: switchTo } : {}) });
+      await setSettings({
+        geminiModels: usable,
+        geminiCheckedAt: Date.now(),
+        geminiImageModel: imageModel ?? '',
+        ...(switchTo ? { geminiModel: switchTo } : {}),
+      });
       setCheck({ state: 'ok', usable: usable.length, tested });
       if (switchTo) toast(`Modell auf „${switchTo}“ umgestellt`);
     } catch (e) {
@@ -64,7 +70,7 @@ export function GeminiSettings() {
     const key = draft.trim();
     if (!key) return;
     autoChecked.current = true;
-    await setSettings({ geminiKey: key, geminiModels: [], geminiCheckedAt: null });
+    await setSettings({ geminiKey: key, geminiModels: [], geminiCheckedAt: null, geminiImageModel: '' });
     setDraft('');
     setShow(false);
     toast('Schlüssel gespeichert');
@@ -72,7 +78,7 @@ export function GeminiSettings() {
   };
 
   const remove = async () => {
-    await setSettings({ geminiKey: '', geminiModels: [], geminiCheckedAt: null });
+    await setSettings({ geminiKey: '', geminiModels: [], geminiCheckedAt: null, geminiImageModel: '' });
     toast('Schlüssel gelöscht');
   };
 
@@ -189,11 +195,35 @@ export function GeminiSettings() {
           </p>
         </Card>
 
+        {settings.geminiImageModel ? (
+          <ListGroup
+            title="Bilder"
+            footer="Jedes Bild ist eine eigene Anfrage an Google, bei drei Vorschlägen also drei. Gespeicherte Rezepte behalten ihr Bild, verkleinert auf diesem Gerät."
+          >
+            <SwitchRow
+              label="Bilder zu Rezeptideen"
+              sub={`mit ${settings.geminiImageModel}`}
+              checked={settings.geminiImages}
+              onChange={(v) => setSettings({ geminiImages: v })}
+            />
+          </ListGroup>
+        ) : (
+          <Card className="stack">
+            <h2 className="section-head__title">Bilder</h2>
+            <p className="secondary">
+              {settings.geminiCheckedAt
+                ? 'Bei der Prüfung hat kein Bildmodell mit deinem Schlüssel geantwortet. Bilder erzeugt Google oft nur mit aktivierter Abrechnung – die Rezeptideen kommen dann ohne Bild.'
+                : 'Nach der Prüfung siehst du hier, ob dein Schlüssel auch Bilder zu den Rezeptideen erzeugen kann.'}
+            </p>
+          </Card>
+        )}
+
         <Card className="stack">
           <h2 className="section-head__title">Datenschutz</h2>
           <p className="secondary">
             Anfragen gehen direkt von deinem Gerät an Google (Gemini API). Gesendet werden nur die Mahlzeit, das Ziel pro
-            Portion, deine Ausschlussliste und dein Wunsch – keine Einträge, kein Gewicht, kein Profil.
+            Portion, deine Ausschlussliste und dein Wunsch, für Bilder Rezeptname und Hauptzutaten – keine Einträge, kein
+            Gewicht, kein Profil.
           </p>
           <p className="secondary">
             Der Schlüssel bleibt nur auf diesem Gerät gespeichert und kommt nicht ins Backup. Je nach Kontingent darf Google

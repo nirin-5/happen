@@ -14,6 +14,22 @@ export function ingredientSearchText(name: string): string {
   return name.replace(/\(.*?\)/g, ' ').split(',')[0].replace(/\s+/g, ' ').trim() || name;
 }
 
+/**
+ * Vorschlag für die Ausschlussliste: das letzte großgeschriebene Wort vor Zusätzen wie „mit“ oder „ohne“
+ * (im Deutschen das Hauptwort), leicht in die Einzahl gebracht – „Rote Linsen“ → „Linse“,
+ * „Tomaten, passiert“ → „Tomate“. Die Liste prüft auf enthaltene Wörter, die Einzahl trifft auch die Mehrzahl.
+ */
+export function exclusionTerm(name: string): string {
+  const base = ingredientSearchText(name).split(/\s(?:mit|ohne|in|aus|von|vom|für|und|oder|nach|zum|zur)\s/)[0];
+  const words = base.split(/[\s/]+/).filter(Boolean);
+  const nouns = words.filter((w) => /^\p{Lu}/u.test(w));
+  const noun = nouns[nouns.length - 1] ?? words[words.length - 1] ?? base;
+  const w = noun.replace(/[^\p{L}]/gu, '');
+  if (/(el|er)n$/.test(w)) return w.slice(0, -1);
+  if (/[tsnrl]en$/.test(w) && !/chen$/.test(w) && w.length > 5) return w.slice(0, -1);
+  return w || base;
+}
+
 /** Suchbegriff: Klammerzusätze und Angaben nach Komma weglassen („Zwiebel, fein gewürfelt“ → „Zwiebel“) */
 export function ingredientQuery(name: string): string {
   const base = name.replace(/\(.*?\)/g, ' ').split(',')[0];

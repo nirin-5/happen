@@ -1,11 +1,28 @@
-// Neues Rezept vorschlagen (6.4): Gemini liefert Name, Zutaten und Schritte; Happen ordnet die Zutaten
-// BLS/eigenen Lebensmitteln zu (Vorschlag, Nutzer bestätigt) und rechnet die Nährwerte selbst.
+// Neue Rezepte vorschlagen (6.4): Gemini liefert drei Ideen mit Name, Zutaten und Schritten (auf Wunsch mit Bild);
+// Happen ordnet die Zutaten BLS/eigenen Lebensmitteln zu (Vorschlag, Nutzer bestätigt) und rechnet die Nährwerte selbst.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Banner, Button, Card, Chip, EmptyState, Segmented } from '../../components/ui';
 import { TextField } from '../../components/fields';
-import { ArrowClockwise, BookOpenText, Check, Clock, Plus, Robot, Sparkle, SpinnerGap, Warning, WifiSlash } from '../../components/icons';
+import {
+  ArrowClockwise,
+  BookOpenText,
+  CaretLeft,
+  CaretRight,
+  Check,
+  Clock,
+  ForkKnife,
+  ListBullets,
+  Plus,
+  Prohibit,
+  Robot,
+  SlidersHorizontal,
+  Sparkle,
+  SpinnerGap,
+  Warning,
+  WifiSlash,
+} from '../../components/icons';
 import { useSettings } from '../../db/settings';
 import { useDayContext } from '../../db/plan';
 import { useExclusions } from '../../db/exclusions';
@@ -27,7 +44,9 @@ import {
   DEFAULT_GEMINI_MODEL,
   errorDetail,
   geminiErrorText,
-  requestRecipe,
+  IDEA_COUNT,
+  requestRecipeImage,
+  requestRecipes,
   toGeminiError,
   WISHES,
   type GeminiErrorKind,
@@ -35,6 +54,7 @@ import {
   type Wish,
 } from '../../lib/gemini';
 import { excludedBy } from '../../lib/calc/suggest';
+import type { Exclusion } from '../../db/types';
 import { scaleNutrients } from '../../lib/calc/nutrients';
 import { minutesOfDay, todayISO, type ISODate } from '../../lib/date';
 import { fmtDec2, fmtGrams, fmtInt, fmtSigned } from '../../lib/format';
@@ -42,8 +62,18 @@ import { MEAL_BY_ID, MEAL_OPTIONS, mealForTime, type MealId } from '../../lib/me
 import { IngredientSheet } from './IngredientSheet';
 import { RecipePortionSheet } from './RecipePortionSheet';
 import { ingredientSearchText } from '../../lib/ingredientMatch';
+import { shrinkImage } from '../../lib/image';
+import { ExcludeSheet } from './ExcludeSheet';
 
 type Phase = 'form' | 'loading' | 'result' | 'error';
+
+type ImageState = { state: 'off' } | { state: 'loading' } | { state: 'done'; src: string } | { state: 'failed' };
+
+interface IdeaItem {
+  idea: RecipeIdea;
+  mapped: MappedIngredient[];
+  image: ImageState;
+}
 
 const SOURCE_TAG: Record<MappedIngredient['source'], string> = {
   memory: 'gemerkt',
@@ -71,9 +101,10 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
   const [note, setNote] = useState('');
   const [phase, setPhase] = useState<Phase>('form');
   const [error, setError] = useState<{ kind: GeminiErrorKind; detail: string } | null>(null);
-  const [idea, setIdea] = useState<RecipeIdea | null>(null);
-  const [mapped, setMapped] = useState<MappedIngredient[]>([]);
+  const [items, setItems] = useState<IdeaItem[]>([]);
+  const [sel, setSel] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
+  const [excluding, setExcluding] = useState<string | null>(null);
   const [portionOpen, setPortionOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -90,6 +121,28 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
     if (w === 'Meal-Prep' && on) setServings('4');
   };
 
+  const cur = sel != null ? items[sel] : null;
+  const idea = cur?.idea ?? null;
+  const mapped = cur?.mapped ?? [];
+  const setMapped = (fn: (list: MappedIngredient[]) => MappedIngredient[]) =>
+    setItems((list) => list.map((x, k) => (k === sel ? { ...x, mapped: fn(x.mapped) } : x)));
+  const withImages = settings.geminiImages && !!settings.geminiImageModel;
+
+  const show = (i: number | null) => {
+    setSel(i);
+    window.scrollTo({ top: 0 });
+  };
+
+  /** Bilder nacheinander eintreffen lassen; ein fehlendes Bild hält nichts auf */
+  const loadImages = (ideas: RecipeIdea[], signal: AbortSignal) => {
+    ideas.forEach((it, i) => {
+      requestRecipeImage({ apiKey: settings.geminiKey, model: settings.geminiImageModel, idea: it, signal })
+        .then((src) => shrinkImage(src, 720))
+        .then((src) => !signal.aborted && setItems((list) => list.map((x, k) => (k === i && x.idea === it ? { ...x, image: { state: 'done', src } } : x))))
+        .catch(() => !signal.aborted && setItems((list) => list.map((x, k) => (k === i && x.idea === it ? { ...x, image: { state: 'failed' } } : x))));
+    });
+  };
+
   const generate = async () => {
     if (!budget || !hasKey) return;
     abortRef.current?.abort();
@@ -98,18 +151,18 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
     setPhase('loading');
     setError(null);
     try {
-      const res = await requestRecipe({
+      const res = await requestRecipes({
         apiKey: settings.geminiKey,
         model,
         request: { mealLabel: MEAL_BY_ID[meal].label, perServing: budget, servings: Number(servings), exclusions: terms, wishes, note },
         signal: ac.signal,
       });
-      const m = await resolveIdea(res);
+      const all = await Promise.all(res.map(resolveIdea));
       if (ac.signal.aborted) return;
-      setIdea(res);
-      setMapped(m);
+      setItems(res.map((it, i) => ({ idea: it, mapped: all[i], image: withImages ? { state: 'loading' } : { state: 'off' } })));
       setPhase('result');
-      window.scrollTo({ top: 0 });
+      show(null);
+      if (withImages) loadImages(res, ac.signal);
     } catch (e) {
       if (ac.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) {
         setPhase('form');
@@ -140,7 +193,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
     if (!idea || busy) return;
     setBusy(true);
     try {
-      const r = await saveIdeaAsRecipe(idea, mapped, meal);
+      const r = await saveIdeaAsRecipe(idea, mapped, meal, cur?.image.state === 'done' ? cur.image.src : undefined);
       toast(`„${r.name}“ gespeichert`);
       navigate(`/rezepte/${r.id}`, { replace: true });
     } finally {
@@ -179,9 +232,32 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
   }
 
   return (
-    <Page title="Rezeptidee" back={back} noTabbar>
-      {phase === 'result' && idea && nutrition ? (
+    <Page
+      title={phase === 'result' && !idea ? 'Rezeptideen' : 'Rezeptidee'}
+      back={back}
+      noTabbar
+      above={
+        phase === 'result' && idea && items.length > 1 ? (
+          <button type="button" className="today-back" onClick={() => show(null)}>
+            <CaretLeft size={18} weight="bold" aria-hidden /> Alle Vorschläge
+          </button>
+        ) : undefined
+      }
+    >
+      {phase === 'result' && !idea ? (
+        <IdeaList
+          items={items}
+          meal={meal}
+          budgetKcal={budget?.kcal ?? null}
+          exclusions={exclusions ?? []}
+          onOpen={show}
+          onRefresh={generate}
+          onEdit={() => setPhase('form')}
+          online={online}
+        />
+      ) : phase === 'result' && idea && nutrition ? (
         <div className="stack">
+          {cur && cur.image.state !== 'off' && <IdeaImage image={cur.image} large />}
           <Card className="stack">
             <div>
               <h2 className="idea__name">{idea.name}</h2>
@@ -192,7 +268,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
                     <Clock size={16} aria-hidden /> {fmtInt(idea.prepMinutes)} min
                   </span>
                 )}
-                <span>Idee von Gemini</span>
+                <span>{cur?.image.state === 'done' ? 'Idee und Bild von Gemini' : 'Idee von Gemini'}</span>
               </p>
             </div>
             <div className="stat">
@@ -225,7 +301,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
             </h2>
             <ul className="idea-ings">
               {mapped.map((m, i) => (
-                <li key={`${m.name}-${i}`}>
+                <li key={`${m.name}-${i}`} className="idea-ings__row">
                   <button type="button" className="idea-ing" onClick={() => setEditing(i)}>
                     <span className="idea-ing__main">
                       <span className="idea-ing__title">
@@ -243,6 +319,14 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
                         <span className="idea-ing__kcal num">{fmtInt(scaleNutrients(m.food.per100g, m.grams).kcal)} kcal</span>
                       )}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn idea-ings__exclude"
+                    aria-label={`„${m.name}“ auf die Ausschlussliste`}
+                    onClick={() => setExcluding(m.name)}
+                  >
+                    <Prohibit size={20} />
                   </button>
                 </li>
               ))}
@@ -269,10 +353,17 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
             <Button variant="secondary" icon={BookOpenText} onClick={saveRecipe} disabled={busy}>
               Als Rezept speichern
             </Button>
-            <Button variant="plain" icon={ArrowClockwise} onClick={generate} disabled={!online || busy}>
-              Anderes Rezept
-            </Button>
+            {items.length > 1 ? (
+              <Button variant="plain" icon={ListBullets} onClick={() => show(null)} disabled={busy}>
+                Alle Vorschläge
+              </Button>
+            ) : (
+              <Button variant="plain" icon={ArrowClockwise} onClick={generate} disabled={!online || busy}>
+                Neue Vorschläge
+              </Button>
+            )}
           </div>
+          <ExcludeSheet ingredient={excluding} onClose={() => setExcluding(null)} />
 
           <IngredientSheet
             open={editing != null}
@@ -307,7 +398,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
       ) : phase === 'loading' ? (
         <Card className="idea-loading" aria-live="polite">
           <SpinnerGap size={36} className="spinner idea-loading__icon" aria-hidden />
-          <p className="idea-loading__text">Gemini sucht ein passendes Rezept …</p>
+          <p className="idea-loading__text">Gemini sucht {IDEA_COUNT} passende Rezepte …</p>
           <p className="muted small">Das kann etwas dauern – lass Happen so lange geöffnet. Danach ordnet Happen die Zutaten Lebensmitteln zu.</p>
           <Button variant="secondary" onClick={cancel}>
             Abbrechen
@@ -395,7 +486,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
               </p>
             )}
             <Button icon={Sparkle} onClick={generate} disabled={!online || !budget}>
-              {phase === 'error' ? 'Noch einmal versuchen' : 'Rezept vorschlagen'}
+              {phase === 'error' ? 'Noch einmal versuchen' : 'Rezepte vorschlagen'}
             </Button>
           </Card>
           <p className="muted small center">
@@ -420,5 +511,115 @@ function FitLine({ kcal, target }: { kcal: number; target: number }) {
         ? `Passt zu deinem Ziel pro Portion (${fmtInt(Math.round(target / 10) * 10)} kcal)`
         : `${fmtSigned(diff)} kcal gegenüber deinem Ziel pro Portion (${fmtInt(Math.round(target / 10) * 10)} kcal) – mit der Portionsgröße beim Eintragen anpassbar`}
     </p>
+  );
+}
+
+const FOR_MEAL: Record<MealId, string> = {
+  breakfast: 'fürs Frühstück',
+  lunch: 'fürs Mittagessen',
+  dinner: 'fürs Abendessen',
+  snack: 'für einen Snack',
+};
+
+/** Auswahl: die Vorschläge als kleine Karten mit Bild, kcal pro Portion und Zeit */
+function IdeaList({
+  items,
+  meal,
+  budgetKcal,
+  exclusions,
+  onOpen,
+  onRefresh,
+  onEdit,
+  online,
+}: {
+  items: IdeaItem[];
+  meal: MealId;
+  budgetKcal: number | null;
+  exclusions: Exclusion[];
+  onOpen: (i: number) => void;
+  onRefresh: () => void;
+  onEdit: () => void;
+  online: boolean;
+}) {
+  return (
+    <div className="stack">
+      <p className="secondary">
+        {items.length === 1 ? 'Ein Vorschlag' : `${items.length} Vorschläge`} {FOR_MEAL[meal]}. Tippe einen an für Zutaten und
+        Zubereitung.
+      </p>
+      <ul className="idea-list">
+        {items.map((it, i) => {
+          const n = ideaNutrition(it.mapped, it.idea.servings);
+          const kcal = n.perServing.kcal;
+          const diff = budgetKcal != null ? kcal - budgetKcal : null;
+          const fits = diff != null && Math.abs(diff) <= budgetKcal! * 0.1;
+          const hit = excludedBy(
+            exclusions,
+            it.mapped.flatMap((m) => [m.name, m.food?.name ?? '']),
+            it.mapped.map((m) => m.food?.id),
+          );
+          return (
+            <li key={`${it.idea.name}-${i}`}>
+              <button type="button" className="card idea-card" onClick={() => onOpen(i)}>
+                <IdeaImage image={it.image} />
+                <span className="idea-card__body">
+                  <span className="idea-card__name">{it.idea.name}</span>
+                  <span className="idea-card__kcal num">
+                    {n.missing.length ? 'ca. ' : ''}
+                    {fmtInt(kcal)} kcal <span className="idea-card__unit">pro Portion</span>
+                  </span>
+                  <span className="idea-card__meta num">
+                    {it.idea.prepMinutes != null && (
+                      <span>
+                        <Clock size={14} weight="fill" aria-hidden /> {fmtInt(it.idea.prepMinutes)} min
+                      </span>
+                    )}
+                    {fits ? (
+                      <span className="idea-card__fit">
+                        <Check size={14} weight="bold" aria-hidden /> passt zum Ziel
+                      </span>
+                    ) : diff != null ? (
+                      <span>{fmtSigned(diff)} kcal zum Ziel</span>
+                    ) : null}
+                  </span>
+                  {hit && <span className="tag tag--warning">enthält „{hit.term}“</span>}
+                </span>
+                <CaretRight size={16} className="list-row__chevron" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="btn-col">
+        <Button variant="secondary" icon={ArrowClockwise} onClick={onRefresh} disabled={!online}>
+          Neue Vorschläge
+        </Button>
+        <Button variant="plain" icon={SlidersHorizontal} onClick={onEdit}>
+          Wünsche ändern
+        </Button>
+      </div>
+      <p className="muted small center">Ideen von Gemini. Die Nährwerte rechnet Happen aus den zugeordneten Lebensmitteln.</p>
+    </div>
+  );
+}
+
+/** Bild zur Idee; solange es entsteht, ein ruhiger Platzhalter, ohne Bild ein Teller-Symbol */
+function IdeaImage({ image, large = false }: { image: ImageState; large?: boolean }) {
+  const cls = `idea-img ${large ? 'idea-img--large' : ''}`;
+  if (image.state === 'done') {
+    return large ? (
+      <figure className="recipe__figure">
+        <img className={cls} src={image.src} alt="" decoding="async" />
+        <figcaption className="muted small">Bild von Gemini erzeugt</figcaption>
+      </figure>
+    ) : (
+      <img className={cls} src={image.src} alt="" decoding="async" />
+    );
+  }
+  return (
+    <span className={`${cls} idea-img--empty ${image.state === 'loading' ? 'idea-img--loading' : ''}`} aria-hidden>
+      <ForkKnife size={large ? 40 : 26} weight="fill" />
+      {large && image.state === 'loading' && <span className="idea-img__text">Bild entsteht …</span>}
+    </span>
   );
 }

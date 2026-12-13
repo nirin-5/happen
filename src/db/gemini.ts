@@ -151,7 +151,7 @@ export function stepsText(steps: string[]): string {
   return stepsToText(steps);
 }
 
-export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredient[], meal: MealId): Promise<Recipe> {
+export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredient[], meal: MealId, image?: string): Promise<Recipe> {
   await rememberMappings(mapped);
   return saveRecipe({
     name: idea.name,
@@ -161,6 +161,7 @@ export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredien
     steps: stepsText(idea.steps) || undefined,
     tags: [MEAL_TAG[meal]],
     source: 'gemini',
+    ...(image ? { image } : {}),
   });
 }
 

@@ -13,9 +13,10 @@ vi.mock('@google/genai', () => ({
     };
   },
   ThinkingLevel: { LOW: 'LOW' },
+  Modality: { TEXT: 'TEXT', IMAGE: 'IMAGE' },
 }));
 
-import { GeminiError, REQUEST_TIMEOUT_MS, requestRecipe } from './gemini';
+import { GeminiError, RECIPES_SCHEMA, REQUEST_TIMEOUT_MS, requestRecipeImage, requestRecipes } from './gemini';
 
 const IDEA = JSON.stringify({
   name: 'Linsensuppe',
@@ -25,7 +26,7 @@ const IDEA = JSON.stringify({
   steps: ['Kochen.'],
 });
 const request = { mealLabel: 'Mittagessen', perServing: { kcal: 600, protein: 30 }, servings: 2, exclusions: [], wishes: [], note: '' };
-const run = (signal?: AbortSignal) => requestRecipe({ apiKey: 'AIza-test', model: 'gemini-flash-latest', request, signal });
+const run = (signal?: AbortSignal) => requestRecipes({ apiKey: 'AIza-test', model: 'gemini-flash-latest', request, signal });
 
 /** wie fetch: hängt, bis abgebrochen wird */
 const hangUntilAborted = (signal: AbortSignal) =>
@@ -44,16 +45,17 @@ afterEach(() => vi.useRealTimers());
 describe('Rezeptanfrage', () => {
   it('bittet um wenig Nachdenken', async () => {
     generateContent.mockResolvedValue({ text: IDEA });
-    const idea = await run();
+    const [idea] = await run();
     expect(idea.name).toBe('Linsensuppe');
     expect(generateContent.mock.calls[0][0].config.thinkingConfig).toEqual({ thinkingLevel: 'LOW' });
+    expect(generateContent.mock.calls[0][0].config.responseJsonSchema).toBe(RECIPES_SCHEMA);
   });
 
   it('fragt ohne Denk-Einstellung nach, wenn das Modell sie ablehnt', async () => {
     generateContent
       .mockRejectedValueOnce(Object.assign(new Error('Thinking level is not supported for this model.'), { status: 400 }))
       .mockResolvedValueOnce({ text: IDEA });
-    await expect(run()).resolves.toMatchObject({ name: 'Linsensuppe' });
+    await expect(run()).resolves.toMatchObject([{ name: 'Linsensuppe' }]);
     expect(generateContent).toHaveBeenCalledTimes(2);
     expect(generateContent.mock.calls[1][0].config.thinkingConfig).toBeUndefined();
   });
@@ -61,14 +63,14 @@ describe('Rezeptanfrage', () => {
   it('weicht zuletzt auf die Schnittstelle v1beta aus', async () => {
     const unknownField = Object.assign(new Error('{"error":{"code":400,"message":"Invalid JSON payload received. Unknown name \\"responseJsonSchema\\"","status":"INVALID_ARGUMENT"}}'), { status: 400 });
     generateContent.mockRejectedValueOnce(unknownField).mockRejectedValueOnce(unknownField).mockResolvedValueOnce({ text: IDEA });
-    await expect(run()).resolves.toMatchObject({ name: 'Linsensuppe' });
+    await expect(run()).resolves.toMatchObject([{ name: 'Linsensuppe' }]);
     expect(generateContent.mock.calls.map((c) => c[1])).toEqual([undefined, undefined, 'v1beta']);
   });
 
   it('meldet Googles Begründung, wenn alle Versuche scheitern', async () => {
     const unknownField = Object.assign(new Error('{"error":{"code":400,"message":"Unknown name \\"x\\"","status":"INVALID_ARGUMENT"}}'), { status: 400, name: 'ApiError' });
     generateContent.mockRejectedValue(unknownField);
-    const e = (await run().catch((x) => x)) as GeminiError;
+    const e = (await run().catch((x: unknown) => x)) as GeminiError;
     expect(e.kind).toBe('unknown');
     expect(e.detail).toBe('ApiError: HTTP 400: INVALID_ARGUMENT: Unknown name "x"');
     expect(generateContent).toHaveBeenCalledTimes(4);
@@ -82,7 +84,7 @@ describe('Rezeptanfrage', () => {
 
   it('Safari-Netzwerkabbruch wird verständlich gemeldet, mit Details', async () => {
     generateContent.mockRejectedValue(new TypeError('Load failed'));
-    const e = (await run().catch((x) => x)) as GeminiError;
+    const e = (await run().catch((x: unknown) => x)) as GeminiError;
     expect(e).toBeInstanceOf(GeminiError);
     expect(e.kind).toBe('network');
     expect(e.detail).toBe('TypeError: Load failed');
@@ -93,7 +95,7 @@ describe('Rezeptanfrage', () => {
     generateContent.mockImplementation(
       ({ config }: { config: { abortSignal: AbortSignal } }) => hangUntilAborted(config.abortSignal),
     );
-    const p = run().catch((x) => x);
+    const p = run().catch((x: unknown) => x);
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 10);
     expect(await p).toMatchObject({ kind: 'timeout' });
   });
@@ -103,11 +105,36 @@ describe('Rezeptanfrage', () => {
     generateContent.mockImplementation(
       ({ config }: { config: { abortSignal: AbortSignal } }) => hangUntilAborted(config.abortSignal),
     );
-    const p = run(ac.signal).catch((x) => x);
+    const p = run(ac.signal).catch((x: unknown) => x);
     await Promise.resolve();
     ac.abort();
-    const e = await p;
+    const e = (await p) as DOMException;
     expect(e).toBeInstanceOf(DOMException);
     expect(e.name).toBe('AbortError');
+  });
+});
+
+describe('Bild zum Rezept', () => {
+  const idea = { name: 'Linsensuppe', ingredients: [{ name: 'Linsen, rot', amount: 150, unit: 'g' as const }] };
+  const image = { candidates: [{ content: { parts: [{ text: 'Hier ist dein Bild' }, { inlineData: { mimeType: 'image/png', data: 'iVBOR' } }] } }] };
+
+  it('liefert das Bild als data-URL und bittet um Bild und Text', async () => {
+    generateContent.mockResolvedValue(image);
+    const url = await requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea });
+    expect(url).toBe('data:image/png;base64,iVBOR');
+    const config = generateContent.mock.calls[0][0].config;
+    expect(config.responseModalities).toEqual(['TEXT', 'IMAGE']);
+    expect(config.imageConfig).toEqual({ aspectRatio: '4:3' });
+  });
+
+  it('fragt ohne Seitenverhältnis nach, wenn das Modell es nicht kennt', async () => {
+    generateContent.mockRejectedValueOnce(Object.assign(new Error('Unknown name "imageConfig"'), { status: 400 })).mockResolvedValueOnce(image);
+    await expect(requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea })).resolves.toMatch(/^data:image\/png/);
+    expect(generateContent.mock.calls[1][0].config.imageConfig).toBeUndefined();
+  });
+
+  it('ohne Bild in der Antwort: unbrauchbar', async () => {
+    generateContent.mockResolvedValue({ candidates: [{ content: { parts: [{ text: 'Leider nicht' }] } }] });
+    await expect(requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea })).rejects.toMatchObject({ kind: 'invalid' });
   });
 });

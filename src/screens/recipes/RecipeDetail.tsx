@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Banner, Button, Card } from '../../components/ui';
-import { Clock, PencilSimple, Plus, Warning } from '../../components/icons';
+import { Clock, PencilSimple, Plus, Prohibit, Warning } from '../../components/icons';
 import { addRecipeEntry, useRecipe } from '../../db/recipes';
 import { useDayContext } from '../../db/plan';
 import { useSettings } from '../../db/settings';
@@ -17,6 +17,9 @@ import { RecipePortionSheet } from './RecipePortionSheet';
 import { ingredientAmountText } from './ingredientText';
 import { StepsList } from './StepsEditor';
 import { parseSteps } from '../../lib/steps';
+import { useExclusions } from '../../db/exclusions';
+import { excludedBy } from '../../lib/calc/suggest';
+import { ExcludeSheet } from './ExcludeSheet';
 
 const ROWS: { key: keyof Nutrients; label: string; unit: string; dec?: boolean }[] = [
   { key: 'kcal', label: 'Energie', unit: 'kcal' },
@@ -37,6 +40,8 @@ export function RecipeDetail({ id }: { id: string }) {
   const today = todayISO();
   const ctx = useDayContext(today);
   const [adding, setAdding] = useState(false);
+  const [excluding, setExcluding] = useState<string | null>(null);
+  const exclusions = useExclusions();
 
   if (item === null) {
     return (
@@ -65,6 +70,12 @@ export function RecipeDetail({ id }: { id: string }) {
       }
     >
       <div className="stack">
+        {recipe.image && (
+          <figure className="recipe__figure">
+            <img className="recipe__img" src={recipe.image} alt="" decoding="async" />
+            {recipe.source === 'gemini' && <figcaption className="muted small">Bild von Gemini erzeugt</figcaption>}
+          </figure>
+        )}
         <div className="recipe__meta">
           <span className="num">
             {fmtDec2(recipe.servings)} {recipe.servings === 1 ? 'Portion' : 'Portionen'}
@@ -123,16 +134,29 @@ export function RecipeDetail({ id }: { id: string }) {
 
         <h2 className="section-title">Zutaten</h2>
         <ul className="list-group__items ingredient-list">
-          {recipe.ingredients.map((ing, i) => (
-            <li key={i} className="list-row">
-              <span className="list-row__main">
-                <span className="list-row__title">{ing.name}</span>
-                <span className="list-row__sub num">{ingredientAmountText(ing)}</span>
-              </span>
-              {!ing.foodId || !(ing.grams > 0) ? <span className="tag tag--warning">ohne Nährwerte</span> : null}
-            </li>
-          ))}
+          {recipe.ingredients.map((ing, i) => {
+            const hit = exclusions ? excludedBy(exclusions, [ing.name], [ing.foodId]) : undefined;
+            return (
+              <li key={i} className="list-row">
+                <span className="list-row__main">
+                  <span className="list-row__title">{ing.name}</span>
+                  <span className="list-row__sub num">{ingredientAmountText(ing)}</span>
+                </span>
+                {hit ? (
+                  <span className="tag tag--warning">ausgeschlossen</span>
+                ) : !ing.foodId || !(ing.grams > 0) ? (
+                  <span className="tag tag--warning">ohne Nährwerte</span>
+                ) : null}
+                {!hit && (
+                  <button type="button" className="icon-btn ingredient-list__exclude" aria-label={`„${ing.name}“ auf die Ausschlussliste`} onClick={() => setExcluding(ing.name)}>
+                    <Prohibit size={20} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        <ExcludeSheet ingredient={excluding} onClose={() => setExcluding(null)} />
 
         {steps.length > 0 && (
           <>

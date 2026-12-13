@@ -5,14 +5,17 @@ import {
   errorDetail,
   GeminiError,
   geminiErrorText,
+  imagePrompt,
   parseRecipeIdea,
+  parseRecipeIdeas,
   parseUnit,
+  pickImageModels,
   pickTextModels,
   probeFailure,
   RECIPE_SCHEMA,
   usableModels,
 } from './gemini';
-import { ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
+import { exclusionTerm, ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
 import { makeDoc, rankDocs } from './search';
 
 describe('Gemini: Prompt und Schema', () => {
@@ -79,6 +82,15 @@ describe('Gemini: Antwort prüfen', () => {
     expect(() => parseRecipeIdea(undefined)).toThrow(GeminiError);
   });
 
+  it('nimmt mehrere Vorschläge, lässt unbrauchbare und doppelte weg', () => {
+    const ok = (name: string) => ({ name, servings: 2, prepMinutes: 20, ingredients: [{ name: 'Reis', amount: 150, unit: 'g' }], steps: ['Kochen.'] });
+    const ideas = parseRecipeIdeas(JSON.stringify({ recipes: [ok('Curry'), { name: 'kaputt' }, ok('curry'), ok('Bowl'), ok('Suppe')] }));
+    expect(ideas.map((i) => i.name)).toEqual(['Curry', 'Bowl', 'Suppe']);
+    // ein einzelnes Rezept ohne Liste wird auch verstanden
+    expect(parseRecipeIdeas(JSON.stringify(ok('Salat'))).map((i) => i.name)).toEqual(['Salat']);
+    expect(() => parseRecipeIdeas(JSON.stringify({ recipes: [{ name: 'x' }] }))).toThrow(GeminiError);
+  });
+
   it('versteht Einheiten-Schreibweisen', () => {
     expect(parseUnit('Stk.')).toBe('Stück');
     expect(parseUnit('Teelöffel')).toBe('TL');
@@ -137,6 +149,25 @@ describe('Gemini: Fehler', () => {
     ).toEqual(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash']);
   });
 
+  it('findet Bildmodelle, Flash und fertige Versionen zuerst, ohne Imagen', () => {
+    expect(
+      pickImageModels([
+        { name: 'models/gemini-3-pro-image-preview', supportedActions: ['generateContent'] },
+        { name: 'models/gemini-2.5-flash-image-preview', supportedActions: ['generateContent'] },
+        { name: 'models/gemini-2.5-flash-image', supportedActions: ['generateContent'] },
+        { name: 'models/imagen-4.0-generate-001', supportedActions: ['predict'] },
+        { name: 'models/gemini-flash-latest', supportedActions: ['generateContent'] },
+      ]),
+    ).toEqual(['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-3-pro-image-preview']);
+  });
+
+  it('beschreibt das Bild nur mit Gericht und Hauptzutaten', () => {
+    const p = imagePrompt({ name: 'Linsen-Curry', ingredients: [{ name: 'Rote Linsen', amount: 160, unit: 'g' }] });
+    expect(p).toContain('"Linsen-Curry"');
+    expect(p).toContain('Rote Linsen');
+    expect(p).toMatch(/no text/i);
+  });
+
   it('bietet nach der Prüfung nur Modelle an, die geantwortet haben', () => {
     expect(
       usableModels([
@@ -157,6 +188,18 @@ describe('Gemini: Fehler', () => {
 });
 
 describe('Zutaten zuordnen', () => {
+  it('schlägt für die Ausschlussliste das Hauptwort in der Einzahl vor', () => {
+    expect(exclusionTerm('rote Zwiebeln')).toBe('Zwiebel');
+    expect(exclusionTerm('Tomaten, passiert')).toBe('Tomate');
+    expect(exclusionTerm('Olivenöl extra')).toBe('Olivenöl');
+    expect(exclusionTerm('Kartoffeln (festkochend)')).toBe('Kartoffel');
+    expect(exclusionTerm('Hähnchenbrustfilet')).toBe('Hähnchenbrustfilet');
+    expect(exclusionTerm('Schinken, gekocht')).toBe('Schinken');
+    expect(exclusionTerm('Rote Linsen')).toBe('Linse');
+    expect(exclusionTerm('Lachsfilet ohne Haut')).toBe('Lachsfilet');
+    expect(exclusionTerm('Griechischer Joghurt')).toBe('Joghurt');
+  });
+
   // Namen wie im BLS 4.0
   const docs = [
     makeDoc({ id: 'bls:V418200', name: 'Hähnchen Brustfilet, gebraten ohne Fett (Pfanne)', source: 'bls', kcal: 143 }),

@@ -32,6 +32,8 @@ export const KEPT_ON_FULL_RESET: (keyof Settings)[] = [
   'geminiModel',
   'geminiModels',
   'geminiCheckedAt',
+  'geminiImageModel',
+  'geminiImages',
 ];
 
 /** Löscht alles Eingetragene; Profil, Ziele, Lebensmittel, Rezepte, Vorlagen und Einstellungen bleiben */

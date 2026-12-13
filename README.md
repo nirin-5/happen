@@ -35,5 +35,10 @@ mitgeliefert und nicht von fremden Servern geladen.
 ## Rezeptideen mit Gemini (optional)
 
 Unter Mehr → Gemini lässt sich ein eigener, kostenloser API-Schlüssel aus Google AI Studio eintragen. Er wird nur
-im Browser (IndexedDB) gespeichert und nicht ins Backup übernommen. Gemini liefert Name, Zutaten und Schritte;
-die Nährwerte berechnet Happen selbst aus dem BLS.
+im Browser (IndexedDB) gespeichert und nicht ins Backup übernommen. Gemini liefert pro Anfrage drei Rezeptideen
+mit Name, Zutaten und Schritten; die Nährwerte berechnet Happen selbst aus dem BLS.
+
+„Prüfen“ schickt jedem Flash-Modell eine kurze Testanfrage. Zur Wahl stehen danach nur Modelle, die mit dem
+Schlüssel antworten. Antwortet auch ein Bildmodell, erzeugt Happen auf Wunsch ein Bild pro Idee; gespeicherte
+Rezepte behalten es verkleinert (JPEG, höchstens 720 px). Zutaten lassen sich aus Ideen und Rezepten direkt auf die
+Ausschlussliste setzen.

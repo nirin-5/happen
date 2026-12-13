@@ -30,6 +30,10 @@ export interface Settings {
   /** Modelle, die bei der letzten Prüfung mit dem Schlüssel funktioniert haben */
   geminiModels: string[];
   geminiCheckedAt: number | null;
+  /** Bildmodell, das bei der Prüfung geantwortet hat; leer = keins */
+  geminiImageModel: string;
+  /** Bilder zu Rezeptideen erzeugen */
+  geminiImages: boolean;
   lastBackupAt: number | null;
   backupBannerSnoozedUntil: number | null;
   blsVersion: string | null;
@@ -60,6 +64,8 @@ export const DEFAULT_SETTINGS: Settings = {
   geminiModel: 'gemini-flash-latest',
   geminiModels: [],
   geminiCheckedAt: null,
+  geminiImageModel: '',
+  geminiImages: true,
   lastBackupAt: null,
   backupBannerSnoozedUntil: null,
   blsVersion: null,
