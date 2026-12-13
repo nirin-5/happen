@@ -9,26 +9,38 @@ import { useUi } from '../../app/UiContext';
 import { fmtDec2, fmtInt } from '../../lib/format';
 import { multiplyNutrients, scaleNutrients } from '../../lib/calc/nutrients';
 import { QuantitySheet } from '../add/QuantitySheet';
+import { QuickAddSheet } from '../add/QuickAddSheet';
 import { useDayContext } from '../../db/plan';
 import { EntryActionsSheet } from './EntryActionsSheet';
 import { useLongPress } from '../../hooks/useLongPress';
+import { isLikelyLiquid } from '../../lib/liquids';
 
 const REVEAL = 88;
 
 export function entryAmountText(e: DiaryEntry, liquid?: boolean): string {
-  const u = liquid ? 'ml' : 'g';
+  // ohne Lebensmittel-Datensatz am Namen erkennen (wie beim BLS-Import)
+  const u = (liquid ?? isLikelyLiquid(e.label)) ? 'ml' : 'g';
   if (e.type === 'quick') return 'Schnelleintrag';
   if (e.type === 'recipe') return `${fmtDec2(e.servings ?? 1)} ${e.servings === 1 ? 'Portion' : 'Portionen'}`;
   if (e.servingLabel && e.servings) return `${fmtDec2(e.servings)} ${e.servingLabel} (${fmtInt(e.grams ?? 0)} ${u})`;
   return `${fmtInt(e.grams ?? 0)} ${u}`;
 }
 
-export function EntryRow({ entry }: { entry: DiaryEntry }) {
+export function EntryRow({
+  entry,
+  onCopy,
+  onSaveTemplate,
+}: {
+  entry: DiaryEntry;
+  onCopy?: (e: DiaryEntry) => void;
+  onSaveTemplate?: (e: DiaryEntry) => void;
+}) {
   const { toast } = useUi();
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editingQuick, setEditingQuick] = useState(false);
   const [actions, setActions] = useState(false);
   const food = useFood(entry.type === 'food' ? entry.refId : undefined);
   const ctx = useDayContext(entry.date);
@@ -36,6 +48,7 @@ export function EntryRow({ entry }: { entry: DiaryEntry }) {
   const remove = async () => {
     const removed = await deleteEntry(entry.id);
     setEditing(false);
+    setEditingQuick(false);
     if (removed) toast(`„${removed.label}“ gelöscht`, { label: 'Rückgängig', onClick: () => restoreEntries([removed]) });
   };
 
@@ -93,6 +106,7 @@ export function EntryRow({ entry }: { entry: DiaryEntry }) {
             if (longPress.consumed()) return;
             if (open) snap(0);
             else if (entry.type === 'food') setEditing(true);
+            else if (entry.type === 'quick') setEditingQuick(true);
             else setActions(true);
           }}
         >
@@ -138,7 +152,28 @@ export function EntryRow({ entry }: { entry: DiaryEntry }) {
           toast('Eintrag gespeichert');
         }}
       />
-      <EntryActionsSheet open={actions} entry={entry} onClose={() => setActions(false)} onEdit={entry.type === 'food' ? () => setEditing(true) : undefined} onDelete={remove} />
+      <QuickAddSheet
+        open={editingQuick}
+        mode="edit"
+        meal={entry.meal}
+        initial={entry.type === 'quick' ? entry : undefined}
+        onClose={() => setEditingQuick(false)}
+        onDelete={remove}
+        onSubmit={async (v) => {
+          await updateEntry(entry.id, { label: v.label, meal: v.meal, nutrients: v.nutrients });
+          setEditingQuick(false);
+          toast('Eintrag gespeichert');
+        }}
+      />
+      <EntryActionsSheet
+        open={actions}
+        entry={entry}
+        onClose={() => setActions(false)}
+        onEdit={entry.type === 'food' ? () => setEditing(true) : entry.type === 'quick' ? () => setEditingQuick(true) : undefined}
+        onCopy={onCopy ? () => onCopy(entry) : undefined}
+        onSaveTemplate={onSaveTemplate ? () => onSaveTemplate(entry) : undefined}
+        onDelete={remove}
+      />
     </li>
   );
 }

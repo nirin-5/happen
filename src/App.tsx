@@ -22,6 +22,7 @@ import { SportScreen } from './screens/sport/SportScreen';
 import { Progress } from './screens/progress/Progress';
 import { BodyMeasureScreen } from './screens/progress/BodyMeasureScreen';
 import { TrendSettings } from './screens/settings/TrendSettings';
+import { TemplateEditScreen, TemplatesScreen } from './screens/settings/TemplatesScreen';
 import { requestPersistOnce } from './db/storage';
 import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
@@ -50,13 +51,22 @@ function Shell() {
     <div className="app">
       <UpdatePrompt />
       <Switch>
-        <Route path="/" component={() => <Today />} />
+        <Route path="/">{() => <Today />}</Route>
         <Route path="/tag/:date">{(p) => (ISO.test(p.date) ? <Today key={p.date} date={p.date} /> : <Today />)}</Route>
         <Route path="/willkommen" component={Welcome} />
         <Route path="/hinzufuegen/:date/:meal">
-          {(p) => <AddFood date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+          {(p) => <AddFood key={`search-${p.date}-${p.meal}`} date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+        </Route>
+        <Route path="/scannen/:date/:meal">
+          {(p) => <AddFood key={`scan-${p.date}-${p.meal}`} start="scan" date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+        </Route>
+        <Route path="/schnell/:date/:meal">
+          {(p) => <AddFood key={`quick-${p.date}-${p.meal}`} start="quick" date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
         </Route>
         <Route path="/lebensmittel/neu/:name?">{(p) => <FoodForm prefillName={p.name ? decodeURIComponent(p.name) : ''} />}</Route>
+        <Route path="/lebensmittel/barcode/:ean/:name?">
+          {(p) => <FoodForm prefillEan={p.ean.replace(/\D/g, '')} prefillName={p.name ? decodeURIComponent(p.name) : ''} />}
+        </Route>
         <Route path="/lebensmittel/:id">{(p) => <FoodForm key={p.id} id={decodeURIComponent(p.id)} />}</Route>
         <Route path="/sport/:date/:id">{(p) => <SportScreen key={p.id} date={ISO.test(p.date) ? p.date : todayISO()} id={p.id} />}</Route>
         <Route path="/sport/:date">{(p) => <SportScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
@@ -69,6 +79,8 @@ function Shell() {
         <Route path="/mehr/lebensmittel" component={CustomFoods} />
         <Route path="/mehr/sport" component={SportSettings} />
         <Route path="/mehr/trend" component={TrendSettings} />
+        <Route path="/mehr/vorlagen" component={TemplatesScreen} />
+        <Route path="/mehr/vorlagen/:id">{(p) => <TemplateEditScreen key={p.id} id={p.id} />}</Route>
         <Route path="/mehr/backup" component={BackupScreen} />
         <Route path="/mehr/speicher" component={StorageScreen} />
         <Route path="/mehr/quellen" component={SourcesScreen} />

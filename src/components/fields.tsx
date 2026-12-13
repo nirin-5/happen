@@ -97,6 +97,7 @@ export function TextField({
   className = '',
   autoFocus,
   maxLength = 120,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -106,6 +107,7 @@ export function TextField({
   className?: string;
   autoFocus?: boolean;
   maxLength?: number;
+  inputRef?: React.Ref<HTMLInputElement>;
 }) {
   const id = useId();
   return (
@@ -115,6 +117,7 @@ export function TextField({
       </label>
       <input
         id={id}
+        ref={inputRef}
         className="input"
         value={value}
         placeholder={placeholder}

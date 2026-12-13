@@ -52,6 +52,10 @@ export const MEAL_BY_ID: Record<MealId, MealDef> = Object.fromEntries(MEALS.map(
   MealDef
 >;
 
+/** Kurzformen für Umschalter (Segmented) */
+export const MEAL_SHORT: Record<MealId, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snacks' };
+export const MEAL_OPTIONS: { value: MealId; label: string }[] = MEALS.map((m) => ({ value: m.id, label: MEAL_SHORT[m.id] }));
+
 export function isMealId(v: string | undefined | null): v is MealId {
   return v === 'breakfast' || v === 'lunch' || v === 'dinner' || v === 'snack';
 }

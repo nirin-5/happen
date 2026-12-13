@@ -1926,3 +1926,232 @@ select.input {
   color: var(--text-2);
   font-weight: var(--fw-medium);
 }
+
+/* ---------- Phase 5: Listen, Aktionen ---------- */
+.list-heading {
+  margin: var(--sp-2) 0 var(--sp-2) var(--sp-1);
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.result__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--icon-circle);
+  height: var(--icon-circle);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.result:disabled {
+  opacity: 0.6;
+}
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--touch);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+}
+.text-btn:active {
+  background: var(--fill);
+}
+.meal-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0 0;
+}
+.day-actions {
+  display: flex;
+  justify-content: center;
+}
+.tpl-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-control);
+  background: var(--fill);
+}
+.tpl-items__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-secondary);
+}
+.tpl-items__row + .tpl-items__row {
+  border-top: 0.5px solid var(--separator);
+}
+.tpl-items__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.quick__kcal .input {
+  font-size: var(--fs-section);
+  font-weight: var(--fw-semibold);
+  min-height: 52px;
+}
+
+/* ---------- Barcode-Scanner ---------- */
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--camera-bg);
+  color: var(--camera-ink);
+  overflow: hidden;
+}
+.scanner__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scanner__frame {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(78vw, 340px);
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  border-radius: var(--r-card);
+  /* abgedunkelte Umgebung, Rahmen bleibt klar */
+  box-shadow: 0 0 0 100vmax var(--camera-dim);
+}
+.scanner__corner {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--accent);
+}
+.scanner__corner--tl {
+  top: -2px;
+  left: -2px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: var(--r-card);
+}
+.scanner__corner--tr {
+  top: -2px;
+  right: -2px;
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: var(--r-card);
+}
+.scanner__corner--bl {
+  bottom: -2px;
+  left: -2px;
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: var(--r-card);
+}
+.scanner__corner--br {
+  bottom: -2px;
+  right: -2px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: var(--r-card);
+}
+.scanner__top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: calc(var(--safe-top) + var(--sp-2)) calc(var(--safe-right) + var(--page-margin)) var(--sp-2) calc(var(--safe-left) + var(--page-margin));
+}
+.scanner__title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+.scanner__close {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: var(--camera-control);
+  color: var(--camera-ink);
+}
+.scanner__close:focus-visible,
+.scanner__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scanner__bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) calc(var(--safe-right) + var(--page-margin)) calc(var(--safe-bottom) + var(--sp-6)) calc(var(--safe-left) + var(--page-margin));
+}
+.scanner__hint {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-secondary);
+}
+.scanner__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--camera-control);
+  color: var(--camera-ink);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+}
+.scanner__panel {
+  width: 100%;
+  max-width: var(--content-max);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+}
+.scanner__panel p {
+  margin: 0;
+}
+.scanner__panel-title {
+  font-weight: var(--fw-semibold);
+}
+.scanner__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+/* Über der Kamera erscheinen Hinweise oben, damit sie die Bedienelemente unten nicht verdecken */
+html:has(.scanner) .toast-layer {
+  top: calc(var(--safe-top) + 64px);
+  bottom: auto;
+}

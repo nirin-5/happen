@@ -54,6 +54,9 @@ const SOFTWARE: [string, string][] = [
   ['wouter', 'Unlicense'],
   ['Phosphor Icons', 'MIT'],
   ['Workbox', 'MIT'],
+  ['barcode-detector', 'MIT'],
+  ['zxing-wasm', 'MIT'],
+  ['ZXing-C++', 'Apache-2.0'],
 ];
 
 export function SourcesScreen() {
@@ -122,8 +125,8 @@ export function SourcesScreen() {
         <Source title="Datenschutz">
           <p className="secondary">
             Alle Daten bleiben auf deinem Gerät. Happen hat keinen eigenen Server, kein Konto und keine Analyse. Ins Internet gehen
-            nur der Barcode-Abruf bei Open Food Facts und, falls du einen eigenen Schlüssel einträgst, KI-Rezeptvorschläge über
-            Google Gemini.
+            nur der Barcode-Abruf bei Open Food Facts (gesendet wird nur die Barcode-Nummer) und, falls du einen eigenen Schlüssel
+            einträgst, KI-Rezeptvorschläge über Google Gemini.
           </p>
         </Source>
 

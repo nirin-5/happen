@@ -8,9 +8,8 @@ import { useUi } from './UiContext';
 import { FEATURES } from './features';
 import { useSettings } from '../db/settings';
 import { minutesOfDay, todayISO } from '../lib/date';
-import { MEALS, mealForTime, type MealId } from '../lib/meals';
+import { MEAL_OPTIONS, mealForTime, type MealId } from '../lib/meals';
 
-const SHORT: Record<MealId, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snacks' };
 
 
 export function QuickMenu() {
@@ -50,7 +49,7 @@ export function QuickMenu() {
   return (
     <BottomSheet open={quickMenuOpen} onClose={() => setQuickMenuOpen(false)} title="Eintragen">
       <div className="stack">
-        <Segmented label="Mahlzeit" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m.id, label: SHORT[m.id] }))} />
+        <Segmented label="Mahlzeit" value={meal} onChange={setMeal} options={MEAL_OPTIONS} />
         <div className="quick-grid">
           {items
             .filter((i) => i.show)

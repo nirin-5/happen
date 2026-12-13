@@ -10,7 +10,7 @@ import type { Food, Serving } from '../../db/types';
 import type { MacroGoals } from '../../lib/calc/nutrients';
 import { scaleNutrients } from '../../lib/calc/nutrients';
 import { fmtInt } from '../../lib/format';
-import { MEALS, type MealId } from '../../lib/meals';
+import { MEAL_OPTIONS, type MealId } from '../../lib/meals';
 
 export interface QuantityResult {
   grams: number;
@@ -18,12 +18,12 @@ export interface QuantityResult {
   serving?: { label: string; count: number };
 }
 
-const MEAL_SHORT: Record<MealId, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snacks' };
 
 export function sourceLabel(food: Pick<Food, 'source' | 'brand'>): string {
+  // Open Food Facts immer nennen (ODbL-Namensnennung)
+  if (food.source === 'off') return food.brand ? `${food.brand} · Open Food Facts` : 'Open Food Facts';
   if (food.brand) return food.brand;
   if (food.source === 'bls') return 'BLS';
-  if (food.source === 'off') return 'Open Food Facts';
   return 'Eigenes Lebensmittel';
 }
 
@@ -202,7 +202,7 @@ export function QuantitySheet({
 
           <div className="field">
             <span className="field__label">Mahlzeit</span>
-            <Segmented label="Mahlzeit" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m.id, label: MEAL_SHORT[m.id] }))} />
+            <Segmented label="Mahlzeit" value={meal} onChange={setMeal} options={MEAL_OPTIONS} />
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ import { Page } from '../components/Page';
 import { CalorieRing } from '../components/CalorieRing';
 import { MacroBars } from '../components/MacroBars';
 import { Card, Chip, IconCircle } from '../components/ui';
-import { CaretLeft, CaretRight, Check, Plus, Sparkle } from '../components/icons';
+import { Bookmark, CaretLeft, CaretRight, Check, Copy, Plus, Sparkle } from '../components/icons';
 import { useDayEntries, totalKcal } from '../db/diary';
 import { useDayContext } from '../db/plan';
 import type { DiaryEntry } from '../db/types';
@@ -20,9 +20,18 @@ import { EntryRow } from './today/EntryRow';
 import { TodayBanners } from './today/TodayBanners';
 import { SportCard } from './today/SportCard';
 import { WeightCard } from './today/WeightCard';
+import { CopySheet, type CopyRequest } from './today/CopySheet';
+import { SaveTemplateSheet, type TemplateRequest } from './today/SaveTemplateSheet';
 import { dayPath } from '../app/routes';
 import { FEATURES } from '../app/features';
 
+
+const TEMPLATE_NAME: Record<MealId, string> = {
+  breakfast: 'Mein Frühstück',
+  lunch: 'Mein Mittagessen',
+  dinner: 'Mein Abendessen',
+  snack: 'Meine Snacks',
+};
 
 export function Today({ date: dateParam }: { date?: ISODate }) {
   const today = todayISO();
@@ -37,6 +46,8 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
   const [expanded, setExpanded] = useState<Partial<Record<MealId, boolean>>>({});
   const [fly, setFly] = useState<{ kcal: number; from: DOMRect; to: DOMRect; meal: MealId } | null>(null);
   const [pulse, setPulse] = useState<MealId | null>(null);
+  const [copyReq, setCopyReq] = useState<CopyRequest | null>(null);
+  const [tplReq, setTplReq] = useState<TemplateRequest | null>(null);
 
   const goTo = (d: ISODate) => navigate(dayPath(d, today));
 
@@ -159,9 +170,22 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
               onToggle={() => setExpanded((x) => ({ ...x, [m.id]: !x[m.id] }))}
               onAdd={() => navigate(`/hinzufuegen/${date}/${m.id}`)}
               onSuggest={() => navigate(`/vorschlaege/${date}/${m.id}`)}
+              onCopyMeal={() => setCopyReq({ title: `${m.label} kopieren`, entries: list })}
+              onSaveMeal={() => setTplReq({ entries: list, name: TEMPLATE_NAME[m.id] })}
+              onCopyEntry={(e) => setCopyReq({ title: `„${e.label}“ kopieren`, entries: [e] })}
+              onSaveEntry={(e) => setTplReq({ entries: [e], name: e.label })}
             />
           );
         })}
+
+        {entries && entries.length > 0 && (
+          <div className="day-actions">
+            <button type="button" className="text-btn" onClick={() => setCopyReq({ title: 'Ganzen Tag kopieren', entries, wholeDay: true })}>
+              <Copy size={18} weight="fill" aria-hidden />
+              Ganzen Tag kopieren
+            </button>
+          </div>
+        )}
 
         <SportCard date={date} credit={plan?.sportCredit ?? 0} adaptive={!!plan?.adaptive} />
         <WeightCard date={date} />
@@ -188,6 +212,8 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
           </motion.div>
         )}
       </AnimatePresence>
+      <CopySheet request={copyReq} onClose={() => setCopyReq(null)} />
+      <SaveTemplateSheet request={tplReq} onClose={() => setTplReq(null)} />
     </Page>
   );
 }
@@ -204,6 +230,10 @@ function MealCard({
   onToggle,
   onAdd,
   onSuggest,
+  onCopyMeal,
+  onSaveMeal,
+  onCopyEntry,
+  onSaveEntry,
 }: {
   meal: MealDef;
   entries: DiaryEntry[];
@@ -216,6 +246,10 @@ function MealCard({
   onToggle: () => void;
   onAdd: () => void;
   onSuggest: () => void;
+  onCopyMeal: () => void;
+  onSaveMeal: () => void;
+  onCopyEntry: (e: DiaryEntry) => void;
+  onSaveEntry: (e: DiaryEntry) => void;
 }) {
   const reduce = useReducedMotion();
   const reached = slotTarget > 0 && kcal >= slotTarget * 0.9;
@@ -294,11 +328,25 @@ function MealCard({
                 </button>
               </div>
             ) : (
-              <ul className="entry-list">
-                {entries.map((e) => (
-                  <EntryRow key={e.id} entry={e} />
-                ))}
-              </ul>
+              <>
+                <ul className="entry-list">
+                  {entries.map((e) => (
+                    <EntryRow key={e.id} entry={e} onCopy={onCopyEntry} onSaveTemplate={onSaveEntry} />
+                  ))}
+                </ul>
+                <div className="meal-card__actions">
+                  <button type="button" className="text-btn" onClick={onCopyMeal}>
+                    <Copy size={18} weight="fill" aria-hidden />
+                    Kopieren
+                  </button>
+                  {FEATURES.templates && (
+                    <button type="button" className="text-btn" onClick={onSaveMeal}>
+                      <Bookmark size={18} weight="fill" aria-hidden />
+                      Als Vorlage speichern
+                    </button>
+                  )}
+                </div>
+              </>
             )}
           </motion.div>
         )}

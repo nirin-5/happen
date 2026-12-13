@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from './db';
 import { emit } from './events';
 import type { DiaryEntry, Food, Nutrients } from './types';
-import type { ISODate } from '../lib/date';
+import { addDays, todayISO, type ISODate } from '../lib/date';
 import type { MealId } from '../lib/meals';
 import { roundNutrients, scaleNutrients } from '../lib/calc/nutrients';
 
@@ -35,6 +35,25 @@ export async function deleteEntry(id: string): Promise<DiaryEntry | undefined> {
   await db.diaryEntries.delete(id);
   emit('diary');
   return e;
+}
+
+export async function deleteEntries(ids: string[]): Promise<void> {
+  await db.diaryEntries.bulkDelete(ids);
+  emit('diary');
+}
+
+/**
+ * Einträge auf einen anderen Tag / in eine andere Mahlzeit kopieren (E6).
+ * Ohne `meal` behält jeder Eintrag seine Mahlzeit (ganzen Tag kopieren).
+ */
+export async function copyEntries(entries: DiaryEntry[], date: ISODate, meal?: MealId): Promise<DiaryEntry[]> {
+  const sorted = [...entries].sort((a, b) => a.createdAt - b.createdAt);
+  return addEntries(
+    sorted.map((e) => {
+      const { id, createdAt, ...rest } = e;
+      return { ...rest, date, meal: meal ?? e.meal };
+    }),
+  );
 }
 
 /** Gelöschte Einträge wiederherstellen (Rückgängig) */
@@ -102,6 +121,12 @@ export function useRecentItems(limit = 30): DiaryEntry[] | undefined {
       });
     return out;
   }, [limit]);
+}
+
+/** Einträge der letzten `days` Tage (für „Zuletzt“ und „Häufig“) */
+export function useHistoryEntries(days = 90): DiaryEntry[] | undefined {
+  const today = todayISO();
+  return useLiveQuery(() => getEntriesInRange(addDays(today, -days), addDays(today, 1)), [today, days]);
 }
 
 /** Wie oft wurde ein Lebensmittel bisher eingetragen (für die Suchreihenfolge) */

@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Page } from '../components/Page';
-import { Button, Card, Segmented } from '../components/ui';
+import { Banner, Button, Card, Segmented } from '../components/ui';
 import { NumberField, TextField } from '../components/fields';
-import { Plus, Trash } from '../components/icons';
+import { Barcode, Plus, Trash } from '../components/icons';
 import { deleteFood, saveFood, useFood } from '../db/foods';
 import type { Food, Serving } from '../db/types';
 import { useUi } from '../app/UiContext';
@@ -122,6 +122,11 @@ export function FoodForm({ id, prefillName, prefillEan }: { id?: string; prefill
   return (
     <Page title={id ? 'Lebensmittel bearbeiten' : 'Neues Lebensmittel'} back noTabbar>
       <div className="stack">
+        {!id && prefillEan && (
+          <Banner tone="info" icon={Barcode}>
+            Trag Name und Nährwerte von der Packung ein. Beim nächsten Scan von <span className="num">{prefillEan}</span> ist das Produkt sofort da.
+          </Banner>
+        )}
         <Card className="stack">
           <TextField label="Name" value={d.name} onChange={(v) => set('name', v)} placeholder="z. B. Skyr Natur" autoFocus={!id && !prefillName} />
           <TextField label="Marke (optional)" value={d.brand} onChange={(v) => set('brand', v)} />

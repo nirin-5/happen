@@ -64,6 +64,12 @@
   --fill-strong: rgba(118, 118, 128, 0.2);
   --scrim: rgba(0, 0, 0, 0.32);
 
+  /* Kamera-Ansicht (in beiden Modi dunkel) */
+  --camera-bg: #000000;
+  --camera-ink: #ffffff;
+  --camera-dim: rgba(0, 0, 0, 0.5);
+  --camera-control: rgba(255, 255, 255, 0.2);
+
   /* Status */
   --warning: #ba7517;
   --warning-soft: color-mix(in srgb, var(--warning) 14%, var(--surface));

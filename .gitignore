@@ -7,3 +7,4 @@ coverage
 # Rohdaten des BLS (nur das konvertierte JSON wird eingecheckt)
 data-raw/
 screenshots/
+*.tsbuildinfo

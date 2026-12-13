@@ -4,10 +4,10 @@ export const FEATURES = {
   /** Phase 3 */
   sport: true,
   /** Phase 5 */
-  scan: false,
-  quickAdd: false,
-  frequent: false,
-  templates: false,
+  scan: true,
+  quickAdd: true,
+  frequent: true,
+  templates: true,
   /** Phase 6 */
   recipes: false,
   /** Phase 8 */
