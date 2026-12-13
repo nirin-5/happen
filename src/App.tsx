@@ -14,6 +14,10 @@ import { FoodForm } from './screens/FoodForm';
 import { More } from './screens/More';
 import { ProfileSettings } from './screens/ProfileSettings';
 import { CustomFoods } from './screens/CustomFoods';
+import { BackupScreen } from './screens/settings/BackupScreen';
+import { StorageScreen } from './screens/settings/StorageScreen';
+import { SourcesScreen } from './screens/settings/SourcesScreen';
+import { requestPersistOnce } from './db/storage';
 import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
 import { isMealId } from './lib/meals';
@@ -29,6 +33,10 @@ function Shell() {
   const [location] = useLocation();
   useKeyboardInset();
   const fullscreen = FULLSCREEN.some((r) => r.test(location));
+  // beim ersten Start dauerhaften Speicher anfragen (2.7 D2)
+  useEffect(() => {
+    requestPersistOnce();
+  }, []);
   // neue Seite beginnt oben
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -51,6 +59,9 @@ function Shell() {
         <Route path="/mehr" component={More} />
         <Route path="/mehr/profil" component={ProfileSettings} />
         <Route path="/mehr/lebensmittel" component={CustomFoods} />
+        <Route path="/mehr/backup" component={BackupScreen} />
+        <Route path="/mehr/speicher" component={StorageScreen} />
+        <Route path="/mehr/quellen" component={SourcesScreen} />
         <Route>{() => <Placeholder title="Nicht gefunden" />}</Route>
       </Switch>
       {!fullscreen && <TabBar onPlus={() => setQuickMenuOpen(true)} plusOpen={quickMenuOpen} />}

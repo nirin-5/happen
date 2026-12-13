@@ -50,3 +50,8 @@ export function toInputValue(n: number | null | undefined, digits = 1): string {
   const f = 10 ** digits;
   return String(Math.round(n * f) / f).replace('.', ',');
 }
+
+/** „1 Tag“ / „3 Tagen“ */
+export function fmtCount(n: number, one: string, many: string): string {
+  return `${fmtInt(n)} ${n === 1 ? one : many}`;
+}

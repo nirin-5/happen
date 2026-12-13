@@ -1,5 +1,5 @@
 // Einträge der „Mehr“-Seite. Neue Bereiche kommen mit den jeweiligen Phasen dazu.
-import { Carrot, User, type Icon } from '../components/icons';
+import { Books, Carrot, CloudArrowUp, HardDrives, User, type Icon } from '../components/icons';
 
 export interface MoreItem {
   href: string;
@@ -18,6 +18,12 @@ export const MORE_ITEMS: { title: string; items: MoreItem[] }[] = [
     title: 'Daten',
     items: [
       { href: '/mehr/lebensmittel', icon: Carrot, label: 'Eigene Lebensmittel', iconBg: '--meal-lunch', iconFg: '--meal-lunch-icon' },
+      { href: '/mehr/backup', icon: CloudArrowUp, label: 'Backup & Import', iconBg: '--weight-circle', iconFg: '--weight-icon' },
+      { href: '/mehr/speicher', icon: HardDrives, label: 'Speicherstatus', iconBg: '--fill', iconFg: '--text-2' },
     ],
+  },
+  {
+    title: 'Info',
+    items: [{ href: '/mehr/quellen', icon: Books, label: 'Quellen', iconBg: '--meal-dinner', iconFg: '--meal-dinner-icon' }],
   },
 ];
