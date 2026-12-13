@@ -1,5 +1,6 @@
 // Gemini-Rezeptideen (6.4): Budget pro Portion, Zutaten zuordnen (mit Zuordnungsgedächtnis),
 // als Rezept speichern oder direkt eintragen. Der API-Schlüssel liegt nur in den lokalen Einstellungen.
+import { stepsToText } from '../lib/steps';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import { addEntry } from './diary';
@@ -147,7 +148,7 @@ export async function rememberMappings(mapped: MappedIngredient[]): Promise<void
 }
 
 export function stepsText(steps: string[]): string {
-  return steps.map((s, i) => `${i + 1}. ${s.replace(/^\d+[.)]\s*/, '')}`).join('\n');
+  return stepsToText(steps);
 }
 
 export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredient[], meal: MealId): Promise<Recipe> {

@@ -15,6 +15,8 @@ import { missingText } from '../../lib/calc/recipe';
 import { mealForTime } from '../../lib/meals';
 import { RecipePortionSheet } from './RecipePortionSheet';
 import { ingredientAmountText } from './ingredientText';
+import { StepsList } from './StepsEditor';
+import { parseSteps } from '../../lib/steps';
 
 const ROWS: { key: keyof Nutrients; label: string; unit: string; dec?: boolean }[] = [
   { key: 'kcal', label: 'Energie', unit: 'kcal' },
@@ -46,6 +48,7 @@ export function RecipeDetail({ id }: { id: string }) {
   if (!item) return <Page title="Rezept" back="/rezepte" noTabbar>{null}</Page>;
 
   const { recipe, nutrition } = item;
+  const steps = parseSteps(recipe.steps);
   const missing = missingText(nutrition.missing.length);
   const fmt = (v: number | undefined, dec?: boolean) => (v == null ? '–' : dec ? fmtDec1(v) : fmtInt(v));
 
@@ -131,11 +134,11 @@ export function RecipeDetail({ id }: { id: string }) {
           ))}
         </ul>
 
-        {recipe.steps?.trim() && (
+        {steps.length > 0 && (
           <>
             <h2 className="section-title">Zubereitung</h2>
             <Card>
-              <p className="recipe__steps">{recipe.steps}</p>
+              <StepsList steps={steps} />
             </Card>
           </>
         )}

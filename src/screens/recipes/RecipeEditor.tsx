@@ -1,5 +1,5 @@
 // Rezept-Editor (R1): Name, Portionen, Zeit, Tags, Zutaten mit Einheiten, Zubereitung; Nährwerte live.
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Banner, Button, Card, Chip } from '../../components/ui';
@@ -12,6 +12,8 @@ import { missingText, recipeNutrition } from '../../lib/calc/recipe';
 import { fmtDec1, fmtInt } from '../../lib/format';
 import { IngredientSheet } from './IngredientSheet';
 import { ingredientAmountText } from './ingredientText';
+import { StepsEditor } from './StepsEditor';
+import { parseSteps, stepsToText } from '../../lib/steps';
 
 export const PRESET_TAGS = ['Frühstück', 'Mittag', 'Abend', 'Snack', 'schnell', 'vegetarisch', 'proteinreich'];
 
@@ -21,10 +23,10 @@ interface Draft {
   prepMinutes: number | null;
   tags: string[];
   ingredients: RecipeIngredient[];
-  steps: string;
+  steps: string[];
 }
 
-const EMPTY: Draft = { name: '', servings: 2, prepMinutes: null, tags: [], ingredients: [], steps: '' };
+const EMPTY: Draft = { name: '', servings: 2, prepMinutes: null, tags: [], ingredients: [], steps: [] };
 
 export function RecipeEditor({ id }: { id?: string }) {
   const [, navigate] = useLocation();
@@ -34,13 +36,12 @@ export function RecipeEditor({ id }: { id?: string }) {
   const [loaded, setLoaded] = useState(!id);
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [customTag, setCustomTag] = useState('');
-  const stepsId = useId();
   const foods = useFoodsByIds(d.ingredients.map((i) => i.foodId).filter((x): x is string => !!x));
 
   useEffect(() => {
     if (id && existing && !loaded) {
       const r = existing.recipe;
-      setD({ name: r.name, servings: r.servings, prepMinutes: r.prepMinutes ?? null, tags: r.tags, ingredients: r.ingredients, steps: r.steps ?? '' });
+      setD({ name: r.name, servings: r.servings, prepMinutes: r.prepMinutes ?? null, tags: r.tags, ingredients: r.ingredients, steps: parseSteps(r.steps) });
       setLoaded(true);
     }
   }, [id, existing, loaded]);
@@ -67,7 +68,7 @@ export function RecipeEditor({ id }: { id?: string }) {
       prepMinutes: d.prepMinutes && d.prepMinutes > 0 ? Math.round(d.prepMinutes) : undefined,
       tags: d.tags,
       ingredients: d.ingredients,
-      steps: d.steps.trim() || undefined,
+      steps: stepsToText(d.steps) || undefined,
       source: existing?.recipe.source ?? 'manual',
     });
     toast(id ? 'Rezept gespeichert' : `„${r.name}“ angelegt`);
@@ -171,12 +172,8 @@ export function RecipeEditor({ id }: { id?: string }) {
 
         <h2 className="section-title">Zubereitung</h2>
         <Card>
-          <div className="field">
-            <label className="field__label" htmlFor={stepsId}>
-              Schritte (optional)
-            </label>
-            <textarea id={stepsId} className="input textarea" rows={5} maxLength={4000} value={d.steps} onChange={(e) => set('steps', e.target.value)} />
-          </div>
+          <p className="muted secondary steps-editor__hint">Optional. Jeder Schritt bekommt ein eigenes Feld – Enter legt den nächsten an.</p>
+          <StepsEditor steps={d.steps} onChange={(v) => set('steps', v)} />
         </Card>
 
         {!valid && d.name.trim() && d.ingredients.length === 0 && (

@@ -1,4 +1,4 @@
-// Mikronährstoffe (4.8, F3): waagerechte Balken in % der DGE-Referenz, Ø pro protokolliertem Tag.
+// Mikronährstoffe (4.8, F3): waagerechte Balken in % der DGE-Referenz, Ø pro protokolliertem Tag (Kachel im Fortschritt).
 // Ein Wert, eine Farbe; die Zahlen stehen als Text daneben (keine Information nur über Farbe).
 import { Link } from 'wouter';
 import { Banner } from '../../components/ui';
@@ -15,19 +15,21 @@ export function fmtMicro(v: number): string {
   return v < 10 ? fmtDec1(v) : fmtInt(v);
 }
 
-export function MicroSection({ micros, range }: { micros: MicroSummary | null; range: RangeKey }) {
-  if (!micros) return null;
+/** Kurzfassung für die Kachel: wie viele Nährstoffe ≥ 100 % der Referenz, welcher am niedrigsten */
+export function microSummary(micros: MicroSummary): { reached: number; total: number; lowest: string | null } {
+  const withData = micros.items.filter((m) => m.coverage > 0);
+  const reached = withData.filter((m) => m.ratio >= 1).length;
+  const low = [...withData].filter((m) => m.ratio < 1 && !m.upperOrientation).sort((a, b) => a.ratio - b.ratio)[0];
+  return { reached, total: micros.items.length, lowest: low ? low.label : null };
+}
+
+export function MicroDetail({ micros, range }: { micros: MicroSummary; range: RangeKey }) {
   const missingShare = Math.round(micros.kcalWithoutMicros * 100);
   return (
-    <section className="card stack" aria-labelledby="mi-title">
-      <div className="section-head">
-        <h2 className="section-head__title" id="mi-title">
-          Mikronährstoffe
-        </h2>
-        <Link href="/mehr/mikros" className="btn btn--plain btn--small section-head__action">
-          <SlidersHorizontal size={16} weight="bold" aria-hidden /> Auswahl
-        </Link>
-      </div>
+    <>
+      <Link href="/mehr/mikros" className="btn btn--plain btn--small micro__select">
+        <SlidersHorizontal size={16} weight="bold" aria-hidden /> Nährstoffe auswählen
+      </Link>
       <p className="muted secondary">
         Ø pro Tag in % der DGE-Referenz, {fmtCount(micros.days, 'protokollierter Tag', 'protokollierte Tage')} ({RANGES[range].long}).
         Einzelne Tage schwanken stark – der Schnitt zählt.
@@ -79,6 +81,6 @@ export function MicroSection({ micros, range }: { micros: MicroSummary | null; r
           Quellen
         </Link>
       </p>
-    </section>
+    </>
   );
 }
