@@ -1,9 +1,9 @@
-// Schnellmenü hinter dem „+“ in der Tab-Leiste (9.6): Lebensmittel · Scannen · Quick-Add · Sport · Gewicht.
+// Schnellmenü hinter dem „+“ in der Tab-Leiste (9.6): Lebensmittel · Scannen · Quick-Add · Sport · Gewicht · Wochenplan.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation } from 'wouter';
 import { BottomSheet } from '../components/BottomSheet';
 import { Segmented } from '../components/ui';
-import { Barcode, Lightning, MagnifyingGlass, Scales, SoccerBall, type Icon } from '../components/icons';
+import { Barcode, CalendarDots, Lightning, MagnifyingGlass, Scales, SoccerBall, type Icon } from '../components/icons';
 import { useUi } from './UiContext';
 import { FEATURES } from './features';
 import { useSettings } from '../db/settings';
@@ -44,6 +44,7 @@ export function QuickMenu() {
     { key: 'quick', label: 'Quick-Add', icon: Lightning, bg: '--meal-breakfast', fg: '--meal-breakfast-icon', onClick: () => go(`/schnell/${date}/${meal}`), show: FEATURES.quickAdd },
     { key: 'sport', label: 'Sport', icon: SoccerBall, bg: '--sport-circle', fg: '--sport', onClick: () => go(`/sport/${date}`), show: FEATURES.sport },
     { key: 'weight', label: 'Gewicht', icon: Scales, bg: '--weight-circle', fg: '--weight-icon', onClick: () => go(`/gewicht/${date}`), show: true },
+    { key: 'plan', label: 'Wochenplan', icon: CalendarDots, bg: '--meal-lunch', fg: '--meal-lunch-icon', onClick: () => go('/wochenplan'), show: FEATURES.gemini },
   ];
 
   return (

@@ -39,6 +39,8 @@ im Browser (IndexedDB) gespeichert und nicht ins Backup übernommen. Gemini lief
 mit Name, Zutaten und Schritten; die Nährwerte berechnet Happen selbst aus dem BLS.
 
 „Prüfen“ schickt jedem Flash-Modell eine kurze Testanfrage. Zur Wahl stehen danach nur Modelle, die mit dem
-Schlüssel antworten. Antwortet auch ein Bildmodell, erzeugt Happen auf Wunsch ein Bild pro Idee; gespeicherte
-Rezepte behalten es verkleinert (JPEG, höchstens 720 px). Zutaten lassen sich aus Ideen und Rezepten direkt auf die
-Ausschlussliste setzen.
+Schlüssel antworten. Zutaten lassen sich aus Ideen und Rezepten direkt auf die Ausschlussliste setzen.
+
+Unter dem „+“ in der Tab-Leiste erstellt „Wochenplan“ für sieben Tage je gewählter Mahlzeit ein Rezept (eine
+Anfrage pro Mahlzeit, zwei gleichzeitig). Der Plan wird lokal gespeichert und gehört zum Backup; einzelne Rezepte
+lassen sich tauschen, eintragen oder als Rezept speichern.

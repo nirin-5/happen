@@ -25,11 +25,12 @@ const TABLES = [
   'exclusions',
   'tdeeHistory',
   'ingredientMap',
+  'weekPlans',
 ] as const;
 type TableName = (typeof TABLES)[number];
 
 /** Gerätebezogene Einstellungen, die nicht in die Sicherung gehören (der Gemini-Schlüssel bleibt nur auf dem Gerät) */
-export const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ['geminiKey', 'geminiModels', 'geminiCheckedAt', 'geminiImageModel', 'blsVersion', 'persistRequested', 'lastBackupAt', 'backupBannerSnoozedUntil'];
+export const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ['geminiKey', 'geminiModels', 'geminiCheckedAt', 'blsVersion', 'persistRequested', 'lastBackupAt', 'backupBannerSnoozedUntil'];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -90,6 +91,13 @@ const ROW_CHECKS: Partial<Record<TableName, (r: Record<string, unknown>) => bool
     Array.isArray(r.items) &&
     r.items.every((i: unknown) => isObj(i) && isStr(i.label) && isObj(i.nutrients) && isNum(i.nutrients.kcal)),
   exclusions: (r) => isStr(r.id) && isStr(r.term) && (r.foodId === undefined || isStr(r.foodId)),
+  weekPlans: (r) =>
+    isStr(r.id) &&
+    isStr(r.start) &&
+    isNum(r.days) &&
+    Array.isArray(r.meals) &&
+    Array.isArray(r.items) &&
+    r.items.every((i: unknown) => isObj(i) && isStr(i.id) && isStr(i.date) && isStr(i.meal) && isStr(i.name) && Array.isArray(i.ingredients)),
 };
 
 export function parseBackup(text: string): BackupFile {
@@ -111,7 +119,8 @@ export function parseBackup(text: string): BackupFile {
     for (const r of rows) {
       if (!isObj(r) || (check && !check(r))) throw new BackupError(`Die Sicherung enthält einen ungültigen Datensatz (${t}).`);
     }
-    data[t] = rows;
+    // ältere Sicherungen: Rezeptbilder gibt es nicht mehr
+    data[t] = t === 'recipes' ? rows.map(({ image: _image, ...r }) => r) : rows;
   }
   const settings: Partial<Settings> = {};
   if (isObj(raw.settings)) {

@@ -99,8 +99,7 @@ export function RecipesScreen() {
               const missing = missingText(nutrition.missing.length);
               return (
                 <li key={recipe.id}>
-                  <Link href={`/rezepte/${recipe.id}`} className={`card recipe-card ${recipe.image ? 'recipe-card--img' : ''}`}>
-                    {recipe.image && <img className="recipe-card__img" src={recipe.image} alt="" loading="lazy" decoding="async" />}
+                  <Link href={`/rezepte/${recipe.id}`} className="card recipe-card">
                     <span className="recipe-card__name">{recipe.name}</span>
                     <span className="recipe-card__facts num">
                       <strong>{fmtInt(nutrition.perServing.kcal)} kcal</strong> · {fmtInt(nutrition.perServing.protein)} g Protein pro Portion

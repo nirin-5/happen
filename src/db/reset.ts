@@ -20,6 +20,7 @@ const ALL_TABLES = [
   'exclusions',
   'tdeeHistory',
   'ingredientMap',
+  'weekPlans',
 ] as const;
 
 /** Bleibt auch bei „Alles zurücksetzen“: Gerät und Darstellung, nicht deine Angaben */
@@ -32,8 +33,6 @@ export const KEPT_ON_FULL_RESET: (keyof Settings)[] = [
   'geminiModel',
   'geminiModels',
   'geminiCheckedAt',
-  'geminiImageModel',
-  'geminiImages',
 ];
 
 /** Löscht alles Eingetragene; Profil, Ziele, Lebensmittel, Rezepte, Vorlagen und Einstellungen bleiben */

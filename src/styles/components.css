@@ -1087,19 +1087,6 @@ select.input {
   font-size: var(--fs-secondary);
   color: var(--text-2);
 }
-.meal-card__count {
-  flex: none;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-chip);
-  background: var(--fill);
-  color: var(--text-2);
-  font-size: var(--fs-small);
-  font-weight: var(--fw-semibold);
-  display: grid;
-  place-items: center;
-}
 .meal-card__add,
 .meal-card__suggest {
   flex: none;
@@ -2457,40 +2444,6 @@ html:has(.scanner) .toast-layer {
   margin-left: var(--sp-2);
   color: var(--text-2);
 }
-/* Rezept mit Bild: Vorschaubild rechts neben dem Text */
-.recipe-card--img {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--sp-3);
-  row-gap: var(--sp-1);
-  align-content: start;
-}
-.recipe-card--img > :not(.recipe-card__img) {
-  grid-column: 1;
-}
-.recipe-card__img {
-  grid-column: 2;
-  grid-row: 1 / span 4;
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: var(--r-control);
-  background: var(--fill);
-}
-.recipe__figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-.recipe__img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--r-card);
-  background: var(--fill);
-}
 .ingredient-list__exclude {
   margin-right: calc(-1 * var(--sp-2));
 }
@@ -3311,52 +3264,6 @@ html:has(.scanner) .toast-layer {
   color: var(--success-ink);
 }
 
-/* Bild zur Idee */
-.idea-img {
-  flex: none;
-  display: block;
-  width: 84px;
-  height: 84px;
-  object-fit: cover;
-  border-radius: var(--r-control);
-  background: var(--accent-soft);
-}
-.idea-img--large {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--r-card);
-}
-.idea-img--empty {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: var(--sp-2);
-  color: var(--accent-ink);
-}
-.idea-img__text {
-  font-size: var(--fs-secondary);
-  font-weight: var(--fw-medium);
-}
-.idea-img--loading {
-  background: linear-gradient(100deg, var(--accent-soft) 35%, var(--surface) 50%, var(--accent-soft) 65%);
-  background-size: 300% 100%;
-  animation: idea-shimmer 1.6s ease-in-out infinite;
-}
-@keyframes idea-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .idea-img--loading {
-    animation: none;
-  }
-}
-
 .idea-loading {
   display: flex;
   flex-direction: column;
@@ -3494,4 +3401,123 @@ html:has(.scanner) .toast-layer {
   min-height: 32px;
   padding: 0 var(--sp-3);
   font-size: var(--fs-small);
+}
+
+/* ---------- Wochenplan ---------- */
+.plan-form__hint {
+  margin-top: var(--sp-2);
+}
+.plan-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.plan-head__range {
+  font-family: var(--font-display);
+  font-size: var(--fs-section);
+  font-weight: var(--fw-heading);
+  font-stretch: var(--heading-stretch);
+  line-height: 1.25;
+}
+.plan-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.plan-run__title {
+  font-weight: var(--fw-semibold);
+}
+.plan-run__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.plan-run__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.plan-run__meal {
+  flex: 1;
+  min-width: 0;
+}
+.plan-run__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-secondary);
+  color: var(--text-2);
+}
+.plan-run__state--loading {
+  color: var(--accent-ink);
+}
+.plan-run__state--done {
+  color: var(--success-ink);
+}
+.plan-run__state--failed {
+  color: var(--warning-ink);
+}
+.plan-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.plan-day__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-1) var(--sp-2);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+}
+.plan-day__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-section);
+  font-weight: var(--fw-heading);
+  font-stretch: var(--heading-stretch);
+}
+.plan-day__date {
+  color: var(--text-2);
+}
+.plan-day__today {
+  align-self: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.plan-day--past .plan-day__name {
+  color: var(--text-2);
+}
+.plan-item {
+  min-height: 64px;
+}
+.plan-item__name {
+  display: block;
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+}
+.plan-item__name--empty {
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+.plan-item--empty .icon-circle {
+  opacity: 0.55;
+}
+.plan-item__done {
+  flex: none;
+  display: grid;
+  color: var(--success-ink);
+}
+.btn--loading svg {
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn--loading svg {
+    animation: none;
+  }
 }

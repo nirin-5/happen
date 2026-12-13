@@ -5,16 +5,15 @@ import {
   errorDetail,
   GeminiError,
   geminiErrorText,
-  imagePrompt,
   parseRecipeIdea,
   parseRecipeIdeas,
   parseUnit,
-  pickImageModels,
   pickTextModels,
   probeFailure,
   RECIPE_SCHEMA,
   RECIPES_SCHEMA,
   SYSTEM_INSTRUCTION,
+  systemInstruction,
   usableModels,
 } from './gemini';
 import { exclusionTerm, ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
@@ -40,6 +39,23 @@ describe('Gemini: Prompt und Schema', () => {
         'Zusätzlicher Wunsch: mit Reis',
       ].join('\n'),
     );
+  });
+
+  it('Wochenplan: Anzahl, ein Rezept pro Tag, keine Wiederholungen', () => {
+    const p = buildRecipePrompt({
+      mealLabel: 'Abendessen',
+      perServing: { kcal: 600, protein: 35 },
+      servings: 2,
+      exclusions: [],
+      wishes: [],
+      count: 7,
+      week: true,
+      avoid: ['Linsen-Curry', ' Linsen-Curry ', 'Ofengemüse'],
+    });
+    expect(p).toContain('Wochenplan: ein Rezept pro Tag für 7 Tage');
+    expect(p).toContain('Schon im Plan, bitte nicht wiederholen: Linsen-Curry; Ofengemüse.');
+    expect(systemInstruction(7)).toContain('Schlage genau 7 alltagstaugliche Rezepte vor');
+    expect(systemInstruction(1)).toContain('Schlage genau ein alltagstaugliches Rezept vor.');
   });
 
   it('nennt die Einheiten im Prompt und hält das Schema schlank, ohne Nährwerte', () => {
@@ -93,6 +109,9 @@ describe('Gemini: Antwort prüfen', () => {
     expect(ideas.map((i) => i.name)).toEqual(['Curry', 'Bowl', 'Suppe']);
     // ein einzelnes Rezept ohne Liste wird auch verstanden
     expect(parseRecipeIdeas(JSON.stringify(ok('Salat'))).map((i) => i.name)).toEqual(['Salat']);
+    // Wochenplan: bis zu sieben
+    const seven = JSON.stringify({ recipes: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(ok) });
+    expect(parseRecipeIdeas(seven, 7).map((i) => i.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
     expect(() => parseRecipeIdeas(JSON.stringify({ recipes: [{ name: 'x' }] }))).toThrow(GeminiError);
   });
 
@@ -152,25 +171,6 @@ describe('Gemini: Fehler', () => {
         { name: 'models/gemini-3.5-flash', supportedActions: ['generateContent'] },
       ]),
     ).toEqual(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash']);
-  });
-
-  it('findet Bildmodelle, Flash und fertige Versionen zuerst, ohne Imagen', () => {
-    expect(
-      pickImageModels([
-        { name: 'models/gemini-3-pro-image-preview', supportedActions: ['generateContent'] },
-        { name: 'models/gemini-2.5-flash-image-preview', supportedActions: ['generateContent'] },
-        { name: 'models/gemini-2.5-flash-image', supportedActions: ['generateContent'] },
-        { name: 'models/imagen-4.0-generate-001', supportedActions: ['predict'] },
-        { name: 'models/gemini-flash-latest', supportedActions: ['generateContent'] },
-      ]),
-    ).toEqual(['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-3-pro-image-preview']);
-  });
-
-  it('beschreibt das Bild nur mit Gericht und Hauptzutaten', () => {
-    const p = imagePrompt({ name: 'Linsen-Curry', ingredients: [{ name: 'Rote Linsen', amount: 160, unit: 'g' }] });
-    expect(p).toContain('"Linsen-Curry"');
-    expect(p).toContain('Rote Linsen');
-    expect(p).toMatch(/no text/i);
   });
 
   it('bietet nach der Prüfung nur Modelle an, die geantwortet haben', () => {

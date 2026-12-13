@@ -13,10 +13,9 @@ vi.mock('@google/genai', () => ({
     };
   },
   ThinkingLevel: { LOW: 'LOW' },
-  Modality: { TEXT: 'TEXT', IMAGE: 'IMAGE' },
 }));
 
-import { FORMAT_HINT, GeminiError, RECIPES_SCHEMA, REQUEST_TIMEOUT_MS, requestRecipeImage, requestRecipes } from './gemini';
+import { FORMAT_HINT, GeminiError, RECIPES_SCHEMA, REQUEST_TIMEOUT_MS, requestRecipes } from './gemini';
 
 const IDEA = JSON.stringify({
   name: 'Linsensuppe',
@@ -126,30 +125,5 @@ describe('Rezeptanfrage', () => {
     const e = (await p) as DOMException;
     expect(e).toBeInstanceOf(DOMException);
     expect(e.name).toBe('AbortError');
-  });
-});
-
-describe('Bild zum Rezept', () => {
-  const idea = { name: 'Linsensuppe', ingredients: [{ name: 'Linsen, rot', amount: 150, unit: 'g' as const }] };
-  const image = { candidates: [{ content: { parts: [{ text: 'Hier ist dein Bild' }, { inlineData: { mimeType: 'image/png', data: 'iVBOR' } }] } }] };
-
-  it('liefert das Bild als data-URL und bittet um Bild und Text', async () => {
-    generateContent.mockResolvedValue(image);
-    const url = await requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea });
-    expect(url).toBe('data:image/png;base64,iVBOR');
-    const config = generateContent.mock.calls[0][0].config;
-    expect(config.responseModalities).toEqual(['TEXT', 'IMAGE']);
-    expect(config.imageConfig).toEqual({ aspectRatio: '4:3' });
-  });
-
-  it('fragt ohne Seitenverhältnis nach, wenn das Modell es nicht kennt', async () => {
-    generateContent.mockRejectedValueOnce(Object.assign(new Error('Unknown name "imageConfig"'), { status: 400 })).mockResolvedValueOnce(image);
-    await expect(requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea })).resolves.toMatch(/^data:image\/png/);
-    expect(generateContent.mock.calls[1][0].config.imageConfig).toBeUndefined();
-  });
-
-  it('ohne Bild in der Antwort: unbrauchbar', async () => {
-    generateContent.mockResolvedValue({ candidates: [{ content: { parts: [{ text: 'Leider nicht' }] } }] });
-    await expect(requestRecipeImage({ apiKey: 'AIza-test', model: 'gemini-9-flash-image', idea })).rejects.toMatchObject({ kind: 'invalid' });
   });
 });

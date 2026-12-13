@@ -32,6 +32,12 @@ export interface RecipeRequest {
   exclusions: string[];
   wishes: Wish[];
   note?: string;
+  /** so viele Rezepte; Standard IDEA_COUNT */
+  count?: number;
+  /** Wochenplan: ein Rezept pro Tag */
+  week?: boolean;
+  /** Rezepte, die schon im Plan stehen und sich nicht wiederholen sollen */
+  avoid?: string[];
 }
 
 const UNIT_IDS = UNITS.map((u) => u.id);
@@ -69,15 +75,20 @@ export const RECIPES_SCHEMA = {
   required: ['recipes'],
 } as const;
 
-export const SYSTEM_INSTRUCTION = [
-  'Du bist ein Kochassistent in einer Kalorienzähler-App in Deutschland.',
-  `Schlage genau ${IDEA_COUNT} alltagstaugliche Rezepte vor, die sich deutlich unterscheiden (andere Hauptzutat oder Zubereitungsart).`,
-  'Verwende gängige Zutaten aus deutschen Supermärkten, deutsche Namen ohne Marken und metrische Mengen.',
-  `Erlaubte Einheiten: ${UNIT_IDS.join(', ')}. Gib Mengen in g oder ml an; EL, TL, Prise, Stück, Scheibe oder Zehe nur, wo es üblich ist.`,
-  'Mengen gelten für alle Portionen zusammen. Gib keine Nährwerte an.',
-  'Rezeptname kurz, auf Deutsch. Höchstens 15 Zutaten und 10 Schritte pro Rezept, prepMinutes ist die Gesamtzeit in Minuten.',
-  'Schreibe die Zubereitung in kurzen Schritten auf Deutsch, in der Du-Form.',
-].join(' ');
+export const systemInstruction = (count: number) =>
+  [
+    'Du bist ein Kochassistent in einer Kalorienzähler-App in Deutschland.',
+    count === 1
+      ? 'Schlage genau ein alltagstaugliches Rezept vor.'
+      : `Schlage genau ${count} alltagstaugliche Rezepte vor, die sich deutlich unterscheiden (andere Hauptzutat oder Zubereitungsart).`,
+    'Verwende gängige Zutaten aus deutschen Supermärkten, deutsche Namen ohne Marken und metrische Mengen.',
+    `Erlaubte Einheiten: ${UNIT_IDS.join(', ')}. Gib Mengen in g oder ml an; EL, TL, Prise, Stück, Scheibe oder Zehe nur, wo es üblich ist.`,
+    'Mengen gelten für alle Portionen zusammen. Gib keine Nährwerte an.',
+    'Rezeptname kurz, auf Deutsch. Höchstens 15 Zutaten und 10 Schritte pro Rezept, prepMinutes ist die Gesamtzeit in Minuten.',
+    'Schreibe die Zubereitung in kurzen Schritten auf Deutsch, in der Du-Form.',
+  ].join(' ');
+
+export const SYSTEM_INSTRUCTION = systemInstruction(IDEA_COUNT);
 
 /** Für Anfragen ohne Schema: das Format als Beispiel im Prompt */
 export const FORMAT_HINT =
@@ -100,6 +111,13 @@ export function buildRecipePrompt(r: RecipeRequest): string {
   if (r.wishes.length) lines.push(`Wünsche: ${r.wishes.join(', ')}.`);
   const note = r.note?.trim().slice(0, 120);
   if (note) lines.push(`Zusätzlicher Wunsch: ${note}`);
+  if (r.week) {
+    lines.push(
+      `Wochenplan: ein Rezept pro Tag für ${r.count ?? IDEA_COUNT} Tage, abwechslungsreich über die Woche. Zutaten dürfen sich wiederholen, damit wenig übrig bleibt.`,
+    );
+  }
+  const avoid = [...new Set((r.avoid ?? []).map((n) => n.trim().slice(0, 60)).filter(Boolean))].slice(0, 30);
+  if (avoid.length) lines.push(`Schon im Plan, bitte nicht wiederholen: ${avoid.join('; ')}.`);
   return lines.join('\n');
 }
 
@@ -160,7 +178,7 @@ export function parseRecipeIdea(text: string | undefined): RecipeIdea {
 }
 
 /** Mehrere Vorschläge: unbrauchbare fallen weg, gleiche Namen nur einmal; ohne brauchbaren GeminiError('invalid') */
-export function parseRecipeIdeas(text: string | undefined): RecipeIdea[] {
+export function parseRecipeIdeas(text: string | undefined, max = IDEA_COUNT): RecipeIdea[] {
   const raw = parseJson(text);
   const list = Array.isArray(raw)
     ? raw
@@ -169,14 +187,14 @@ export function parseRecipeIdeas(text: string | undefined): RecipeIdea[] {
       : [raw];
   const seen = new Set<string>();
   const ideas: RecipeIdea[] = [];
-  for (const item of list.slice(0, IDEA_COUNT + 2)) {
+  for (const item of list.slice(0, max + 2)) {
     const idea = ideaFromObject(item);
     if (!idea || seen.has(idea.name.toLowerCase())) continue;
     seen.add(idea.name.toLowerCase());
     ideas.push(idea);
   }
   if (!ideas.length) throw new GeminiError('invalid');
-  return ideas.slice(0, IDEA_COUNT);
+  return ideas.slice(0, max);
 }
 
 function ideaFromObject(raw: unknown): RecipeIdea | null {
@@ -338,7 +356,16 @@ const ATTEMPTS: { lowThinking: boolean; schema: boolean; apiVersion?: string }[]
   { lowThinking: false, schema: false },
 ];
 
-export async function requestRecipes(opts: { apiKey: string; model: string; request: RecipeRequest; signal?: AbortSignal }): Promise<RecipeIdea[]> {
+export async function requestRecipes(opts: {
+  apiKey: string;
+  model: string;
+  request: RecipeRequest;
+  signal?: AbortSignal;
+  /** Zeitlimit für alle Versuche zusammen; Standard REQUEST_TIMEOUT_MS */
+  timeoutMs?: number;
+}): Promise<RecipeIdea[]> {
+  const count = opts.request.count ?? IDEA_COUNT;
+  const timeoutMs = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
   const ctrl = new AbortController();
   const forward = () => ctrl.abort();
@@ -348,7 +375,7 @@ export async function requestRecipes(opts: { apiKey: string; model: string; requ
   const timer = setTimeout(() => {
     timedOut = true;
     ctrl.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, timeoutMs);
   try {
     const { ai, sdk } = await client(opts.apiKey);
     if (ctrl.signal.aborted) throw new DOMException('abgebrochen', 'AbortError');
@@ -357,7 +384,7 @@ export async function requestRecipes(opts: { apiKey: string; model: string; requ
         model: opts.model,
         contents: a.schema ? buildRecipePrompt(opts.request) : `${buildRecipePrompt(opts.request)}\n${FORMAT_HINT}`,
         config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
+          systemInstruction: systemInstruction(count),
           responseMimeType: 'application/json',
           ...(a.schema ? { responseJsonSchema: RECIPES_SCHEMA } : {}),
           temperature: 1,
@@ -381,9 +408,9 @@ export async function requestRecipes(opts: { apiKey: string; model: string; requ
     }
     if (!res) throw lastError;
     if (!res.text) throw new GeminiError(res.promptFeedback?.blockReason ? 'blocked' : 'invalid');
-    return parseRecipeIdeas(res.text);
+    return parseRecipeIdeas(res.text, count);
   } catch (e) {
-    if (timedOut) throw new GeminiError('timeout', undefined, `keine Antwort nach ${REQUEST_TIMEOUT_MS / 1000} s`);
+    if (timedOut) throw new GeminiError('timeout', undefined, `keine Antwort nach ${timeoutMs / 1000} s`);
     if (opts.signal?.aborted) throw new DOMException('abgebrochen', 'AbortError');
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
     throw toGeminiError(e);
@@ -429,84 +456,6 @@ export async function listTextModels(apiKey: string): Promise<string[]> {
   return pickTextModels(await listAllModels(apiKey));
 }
 
-// ---------- Bilder zu Rezeptideen ----------
-
-/** Gemini-Modelle, die Bilder erzeugen können (Imagen nutzt eine andere Schnittstelle); Flash und fertige Versionen zuerst */
-export function pickImageModels(models: ModelInfo[]): string[] {
-  const ids = models
-    .filter((m) => (m.supportedActions ?? []).includes('generateContent'))
-    .map((m) => (m.name ?? '').replace(/^models\//, ''))
-    .filter((id) => id.startsWith('gemini') && id.includes('image'));
-  const rank = (id: string) => (id.includes('flash') ? 0 : 2) + (id.includes('preview') ? 1 : 0);
-  return [...new Set(ids)].sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, 'en', { numeric: true }));
-}
-
-/** Bildbeschreibung: nur Gericht und Hauptzutaten, nichts Persönliches */
-export function imagePrompt(idea: Pick<RecipeIdea, 'name' | 'ingredients'>): string {
-  const main = idea.ingredients
-    .slice(0, 6)
-    .map((i) => i.name)
-    .join(', ');
-  return [
-    `Appetizing, realistic food photograph of the finished dish "${idea.name}" (main ingredients: ${main}).`,
-    'Served on a simple plate on a kitchen table, natural daylight, shot from a 45-degree angle, shallow depth of field.',
-    'No text, no labels, no people, no hands.',
-  ].join(' ');
-}
-
-export const IMAGE_TIMEOUT_MS = 60_000;
-
-/** Ein Bild zum Rezept; liefert eine data:-URL */
-export async function requestRecipeImage(opts: {
-  apiKey: string;
-  model: string;
-  idea: Pick<RecipeIdea, 'name' | 'ingredients'>;
-  signal?: AbortSignal;
-}): Promise<string> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
-  const ctrl = new AbortController();
-  const forward = () => ctrl.abort();
-  if (opts.signal?.aborted) ctrl.abort();
-  else opts.signal?.addEventListener('abort', forward, { once: true });
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    ctrl.abort();
-  }, IMAGE_TIMEOUT_MS);
-  try {
-    const { ai, sdk } = await client(opts.apiKey);
-    const call = (aspect: boolean) =>
-      ai.models.generateContent({
-        model: opts.model,
-        contents: imagePrompt(opts.idea),
-        config: {
-          responseModalities: [sdk.Modality.TEXT, sdk.Modality.IMAGE],
-          ...(aspect ? { imageConfig: { aspectRatio: '4:3' } } : {}),
-          abortSignal: ctrl.signal,
-        },
-      });
-    let res: Awaited<ReturnType<typeof call>>;
-    try {
-      res = await call(true);
-    } catch (e) {
-      // ältere Bildmodelle kennen das Seitenverhältnis nicht
-      if (!isBadRequest(e)) throw e;
-      res = await call(false);
-    }
-    const part = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (!part?.inlineData?.data) throw new GeminiError(res.promptFeedback?.blockReason ? 'blocked' : 'invalid');
-    return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
-  } catch (e) {
-    if (timedOut) throw new GeminiError('timeout', undefined, `kein Bild nach ${IMAGE_TIMEOUT_MS / 1000} s`);
-    if (opts.signal?.aborted) throw new DOMException('abgebrochen', 'AbortError');
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw toGeminiError(e);
-  } finally {
-    clearTimeout(timer);
-    opts.signal?.removeEventListener('abort', forward);
-  }
-}
-
 // ---------- Modellprüfung: nur Modelle anbieten, die wirklich antworten ----------
 
 /** Höchstens so viele Modelle ausprobieren – jede Probe ist eine kleine Anfrage aus dem Kontingent */
@@ -527,21 +476,17 @@ export function probeFailure(results: ProbeResult[]): GeminiErrorKind {
   return 'model';
 }
 
-/** Höchstens so viele Bildmodelle ausprobieren */
-export const MAX_IMAGE_PROBES = 2;
-
 /**
- * Schlüssel prüfen und jedes Flash-Modell mit einer winzigen Anfrage ausprobieren, dazu bis zu zwei Bildmodelle.
- * Gibt die nutzbaren Textmodelle in der Reihenfolge der Liste zurück und das erste nutzbare Bildmodell.
+ * Schlüssel prüfen und jedes Flash-Modell mit einer winzigen Anfrage ausprobieren.
+ * Gibt die nutzbaren Modelle in der Reihenfolge der Liste zurück.
  */
 export async function checkModels(
   apiKey: string,
   onProgress?: (done: number, total: number) => void,
-): Promise<{ usable: string[]; tested: number; imageModel: string | null }> {
+): Promise<{ usable: string[]; tested: number }> {
   const all = await listAllModels(apiKey);
   const candidates = pickTextModels(all).slice(0, MAX_PROBES);
   if (!candidates.length) throw new GeminiError('model', undefined, 'keine Flash-Modelle in der Liste');
-  const imageCandidates = pickImageModels(all).slice(0, MAX_IMAGE_PROBES);
   const { ai } = await client(apiKey);
   const probe = async (model: string): Promise<ProbeResult> => {
     try {
@@ -555,7 +500,7 @@ export async function checkModels(
       return e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : classifyError(e);
     }
   };
-  const jobs = [...candidates, ...imageCandidates];
+  const jobs = [...candidates];
   const results = new Map<string, ProbeResult>();
   const queue = [...jobs];
   let done = 0;
@@ -572,6 +517,5 @@ export async function checkModels(
   const ordered = candidates.map((m) => [m, results.get(m)!] as [string, ProbeResult]);
   const usable = usableModels(ordered);
   if (!usable.length) throw new GeminiError(probeFailure(ordered.map(([, r]) => r)));
-  const imageModel = imageCandidates.find((m) => results.get(m) === 'ok') ?? null;
-  return { usable, tested: candidates.length, imageModel };
+  return { usable, tested: candidates.length };
 }

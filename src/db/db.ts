@@ -12,6 +12,7 @@ import type {
   Recipe,
   SettingRow,
   TdeeRecord,
+  WeekPlan,
   WeightEntry,
   WorkoutTemplate,
 } from './types';
@@ -30,6 +31,7 @@ export class HappenDB extends Dexie {
   exclusions!: EntityTable<Exclusion, 'id'>;
   tdeeHistory!: EntityTable<TdeeRecord, 'id'>;
   ingredientMap!: EntityTable<IngredientMapping, 'id'>;
+  weekPlans!: EntityTable<WeekPlan, 'id'>;
 
   constructor(name = 'happen') {
     super(name);
@@ -48,6 +50,18 @@ export class HappenDB extends Dexie {
       tdeeHistory: 'id, weekStart',
       ingredientMap: 'id, &phrase',
     });
+    this.version(2)
+      .stores({ weekPlans: 'id, start, createdAt' })
+      .upgrade(async (tx) => {
+        // Bilder zu Rezeptideen gibt es nicht mehr: Einstellungen und gespeicherte Bilder entfernen
+        await tx.table('settings').bulkDelete(['geminiImageModel', 'geminiImages']);
+        await tx
+          .table('recipes')
+          .toCollection()
+          .modify((r: Record<string, unknown>) => {
+            delete r.image;
+          });
+      });
   }
 }
 

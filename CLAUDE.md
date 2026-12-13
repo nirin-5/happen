@@ -29,7 +29,7 @@ Persönliche Kalorienzähler-App als PWA (local-first, kein Server). Vollständi
 
 - `src/styles/tokens.css` – Design-Tokens hell/dunkel; `global.css` – Basis-Styles
 - `src/components/` – UI-Bausteine (Card, CalorieRing, MacroBars, BottomSheet, TabBar …)
-- `src/screens/` – Bildschirme (Heute, Hinzufügen, Rezepte, Fortschritt, Mehr …)
+- `src/screens/` – Bildschirme (Heute, Hinzufügen, Rezepte, Wochenplan, Fortschritt, Mehr …)
 - `src/db/` – Dexie-Schema und alle Lese-/Schreibfunktionen
 - `src/lib/calc/` – reine Berechnungen + `*.test.ts`
 - `src/data/` – statische Tabellen (Compendium-Katalog, DGE-Referenzwerte, Einheiten)

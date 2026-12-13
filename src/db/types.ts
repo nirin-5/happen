@@ -126,8 +126,49 @@ export interface Recipe {
   tags: string[];
   source: 'manual' | 'gemini';
   prepMinutes?: number;
-  /** Bild (verkleinerte data:-URL), z. B. von Gemini erzeugt */
-  image?: string;
+  updatedAt: number;
+}
+
+/** Zutat im Wochenplan: Angabe aus dem Rezept und das zugeordnete Lebensmittel */
+export interface PlanIngredient {
+  /** wie im Rezept, z. B. „rote Linsen“ */
+  name: string;
+  amount: number;
+  unit: string;
+  /** fehlt, wenn noch keinem Lebensmittel zugeordnet */
+  foodId?: string;
+  grams: number;
+  /** woher die Zuordnung stammt: gemerkt, von Happen gesucht, selbst gewählt */
+  source: 'memory' | 'search' | 'user' | 'none';
+}
+
+/** Ein Rezept im Wochenplan, für einen Tag und eine Mahlzeit */
+export interface WeekPlanItem {
+  id: string;
+  date: ISODate;
+  meal: MealId;
+  name: string;
+  servings: number;
+  prepMinutes: number | null;
+  ingredients: PlanIngredient[];
+  steps: string[];
+  /** als Rezept gespeichert */
+  recipeId?: string;
+  /** zuletzt daraus eingetragen */
+  entryId?: string;
+}
+
+/** Wochenplan von Gemini; es gibt immer höchstens einen */
+export interface WeekPlan {
+  id: string;
+  start: ISODate;
+  days: number;
+  meals: MealId[];
+  servings: number;
+  wishes: string[];
+  note: string;
+  items: WeekPlanItem[];
+  createdAt: number;
   updatedAt: number;
 }
 

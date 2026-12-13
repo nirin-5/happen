@@ -303,7 +303,6 @@ function MealCard({
             <span className="meal-card__name">{meal.label}</span>
             <span className="meal-card__sub num">{sub}</span>
           </span>
-          {entries.length > 0 && <span className="meal-card__count">{entries.length}</span>}
         </button>
         {FEATURES.suggestions && showSuggest && rest >= MIN_BUDGET && (
           <button type="button" className="icon-btn icon-btn--accent meal-card__suggest" aria-label={`${meal.label}: Vorschläge`} onClick={onSuggest}>

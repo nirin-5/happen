@@ -34,15 +34,21 @@ export interface IdeaPlan {
   slotShare: number;
 }
 
-/** Ziel pro Portion: Rest der Mahlzeit (6.1, auch Fett/KH), sonst das Mahlzeiten-Ziel */
-export async function loadIdeaBudget(date: ISODate | null, meal: MealId, plan: IdeaPlan): Promise<IdeaBudget> {
-  const full = {
+/** Volles Ziel der Mahlzeit pro Portion (Planung, Wochenplan) */
+export function fullMealBudget(plan: IdeaPlan): IdeaBudget {
+  return {
     kcal: plan.target * plan.slotShare,
     protein: plan.macros.protein * plan.slotShare,
     fat: plan.macros.fat * plan.slotShare,
     carbs: plan.macros.carbs * plan.slotShare,
+    fromRest: false,
   };
-  if (!date) return { ...full, fromRest: false };
+}
+
+/** Ziel pro Portion: Rest der Mahlzeit (6.1, auch Fett/KH), sonst das Mahlzeiten-Ziel */
+export async function loadIdeaBudget(date: ISODate | null, meal: MealId, plan: IdeaPlan): Promise<IdeaBudget> {
+  const full = fullMealBudget(plan);
+  if (!date) return full;
   const day = await db.diaryEntries.where('date').equals(date).toArray();
   const slot = day.filter((e) => e.meal === meal);
   const sum = (list: DiaryEntry[], k: 'kcal' | 'protein' | 'fat' | 'carbs') => list.reduce((s, e) => s + (e.nutrients[k] ?? 0), 0);
@@ -151,7 +157,7 @@ export function stepsText(steps: string[]): string {
   return stepsToText(steps);
 }
 
-export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredient[], meal: MealId, image?: string): Promise<Recipe> {
+export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredient[], meal: MealId): Promise<Recipe> {
   await rememberMappings(mapped);
   return saveRecipe({
     name: idea.name,
@@ -161,7 +167,6 @@ export async function saveIdeaAsRecipe(idea: RecipeIdea, mapped: MappedIngredien
     steps: stepsText(idea.steps) || undefined,
     tags: [MEAL_TAG[meal]],
     source: 'gemini',
-    ...(image ? { image } : {}),
   });
 }
 

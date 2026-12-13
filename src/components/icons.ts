@@ -81,3 +81,5 @@ export { PersonSimpleTaiChi } from '@phosphor-icons/react/dist/csr/PersonSimpleT
 export { TennisBall } from '@phosphor-icons/react/dist/csr/TennisBall';
 export { Rows } from '@phosphor-icons/react/dist/csr/Rows';
 export { ArrowCounterClockwise } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';
+export { CalendarDots } from '@phosphor-icons/react/dist/csr/CalendarDots';
+export { CalendarPlus } from '@phosphor-icons/react/dist/csr/CalendarPlus';

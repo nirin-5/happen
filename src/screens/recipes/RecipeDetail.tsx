@@ -70,12 +70,6 @@ export function RecipeDetail({ id }: { id: string }) {
       }
     >
       <div className="stack">
-        {recipe.image && (
-          <figure className="recipe__figure">
-            <img className="recipe__img" src={recipe.image} alt="" decoding="async" />
-            {recipe.source === 'gemini' && <figcaption className="muted small">Bild von Gemini erzeugt</figcaption>}
-          </figure>
-        )}
         <div className="recipe__meta">
           <span className="num">
             {fmtDec2(recipe.servings)} {recipe.servings === 1 ? 'Portion' : 'Portionen'}

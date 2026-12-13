@@ -33,6 +33,8 @@ import { AdaptiveSettings } from './screens/settings/AdaptiveSettings';
 import { ExclusionsScreen } from './screens/settings/ExclusionsScreen';
 import { SuggestScreen } from './screens/suggest/SuggestScreen';
 import { RecipeIdeaScreen } from './screens/recipes/RecipeIdeaScreen';
+import { WeekPlanScreen } from './screens/plan/WeekPlanScreen';
+import { WeekPlanItemScreen } from './screens/plan/WeekPlanItemScreen';
 import { GeminiSettings } from './screens/settings/GeminiSettings';
 import { DesignScreen } from './screens/settings/DesignScreen';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
@@ -46,7 +48,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//, /^\/rezept-idee/];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//, /^\/rezept-idee/, /^\/wochenplan/];
 
 /**
  * Neue Seite beginnt oben – vor dem ersten Zeichnen. Steht vor den Routen, damit das vor dem
@@ -101,6 +103,8 @@ function Shell() {
           {(p) => <RecipeIdeaScreen key={`${p.date}-${p.meal}`} date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
         </Route>
         <Route path="/rezept-idee">{() => <RecipeIdeaScreen key="plan" />}</Route>
+        <Route path="/wochenplan" component={WeekPlanScreen} />
+        <Route path="/wochenplan/:id">{(p) => <WeekPlanItemScreen key={p.id} id={p.id} />}</Route>
         <Route path="/rezepte" component={RecipesScreen} />
         <Route path="/rezepte/neu">{() => <RecipeEditor key="neu" />}</Route>
         <Route path="/rezepte/:id/bearbeiten">{(p) => <RecipeEditor key={`edit-${p.id}`} id={p.id} />}</Route>
