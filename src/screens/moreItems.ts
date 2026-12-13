@@ -1,5 +1,5 @@
 // Einträge der „Mehr“-Seite. Neue Bereiche kommen mit den jeweiligen Phasen dazu.
-import { Bookmark, Books, Carrot, ChartLine, ChartPieSlice, CloudArrowUp, ForkKnife, HardDrives, Pill, SoccerBall, User, type Icon } from '../components/icons';
+import { Bookmark, Books, Carrot, ChartLine, ChartPieSlice, CloudArrowUp, ForkKnife, HardDrives, Pill, Prohibit, SoccerBall, User, type Icon } from '../components/icons';
 
 export interface MoreItem {
   href: string;
@@ -17,6 +17,7 @@ export const MORE_ITEMS: { title: string; items: MoreItem[] }[] = [
       { href: '/mehr/makros', icon: ChartPieSlice, label: 'Makros', iconBg: '--meal-dinner', iconFg: '--meal-dinner-icon' },
       { href: '/mehr/mahlzeiten', icon: ForkKnife, label: 'Mahlzeiten-Verteilung', iconBg: '--meal-breakfast', iconFg: '--meal-breakfast-icon' },
       { href: '/mehr/sport', icon: SoccerBall, label: 'Sport-Gutschrift', iconBg: '--sport-circle', iconFg: '--sport' },
+      { href: '/mehr/ausschluss', icon: Prohibit, label: 'Ausschlussliste', iconBg: '--meal-snack', iconFg: '--meal-snack-icon' },
       { href: '/mehr/mikros', icon: Pill, label: 'Mikronährstoffe', iconBg: '--meal-lunch', iconFg: '--meal-lunch-icon' },
       { href: '/mehr/trend', icon: ChartLine, label: 'Gewichtstrend', iconBg: '--weight-circle', iconFg: '--weight-icon' },
     ],

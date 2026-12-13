@@ -70,3 +70,4 @@ export { TrendUp } from '@phosphor-icons/react/dist/csr/TrendUp';
 export { Minus } from '@phosphor-icons/react/dist/csr/Minus';
 export { SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizontal';
 export { ForkKnife } from '@phosphor-icons/react/dist/csr/ForkKnife';
+export { Egg } from '@phosphor-icons/react/dist/csr/Egg';

@@ -27,6 +27,8 @@ import { RecipesScreen } from './screens/recipes/RecipesScreen';
 import { MacroSettings } from './screens/settings/MacroSettings';
 import { MealSplitSettings } from './screens/settings/MealSplitSettings';
 import { MicroSettings } from './screens/settings/MicroSettings';
+import { ExclusionsScreen } from './screens/settings/ExclusionsScreen';
+import { SuggestScreen } from './screens/suggest/SuggestScreen';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { RecipeEditor } from './screens/recipes/RecipeEditor';
 import { requestPersistOnce } from './db/storage';
@@ -38,7 +40,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
@@ -77,6 +79,9 @@ function Shell() {
         <Route path="/sport/:date/:id">{(p) => <SportScreen key={p.id} date={ISO.test(p.date) ? p.date : todayISO()} id={p.id} />}</Route>
         <Route path="/sport/:date">{(p) => <SportScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/gewicht/:date">{(p) => <WeightEntryScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
+        <Route path="/vorschlaege/:date/:meal">
+          {(p) => <SuggestScreen key={`${p.date}-${p.meal}`} date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+        </Route>
         <Route path="/rezepte" component={RecipesScreen} />
         <Route path="/rezepte/neu">{() => <RecipeEditor key="neu" />}</Route>
         <Route path="/rezepte/:id/bearbeiten">{(p) => <RecipeEditor key={`edit-${p.id}`} id={p.id} />}</Route>
@@ -90,6 +95,7 @@ function Shell() {
         <Route path="/mehr/makros" component={MacroSettings} />
         <Route path="/mehr/mahlzeiten" component={MealSplitSettings} />
         <Route path="/mehr/mikros" component={MicroSettings} />
+        <Route path="/mehr/ausschluss" component={ExclusionsScreen} />
         <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/vorlagen" component={TemplatesScreen} />
         <Route path="/mehr/vorlagen/:id">{(p) => <TemplateEditScreen key={p.id} id={p.id} />}</Route>

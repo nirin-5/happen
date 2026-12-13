@@ -25,12 +25,14 @@ export async function getRecipeWithNutrition(id: string): Promise<RecipeWithNutr
   return { recipe, nutrition: recipeNutrition(recipe, await foodsFor([recipe])) };
 }
 
+export async function listRecipes(): Promise<RecipeWithNutrition[]> {
+  const recipes = (await db.recipes.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const foods = await foodsFor(recipes);
+  return recipes.map((recipe) => ({ recipe, nutrition: recipeNutrition(recipe, foods) }));
+}
+
 export function useRecipes(): RecipeWithNutrition[] | undefined {
-  return useLiveQuery(async () => {
-    const recipes = (await db.recipes.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    const foods = await foodsFor(recipes);
-    return recipes.map((recipe) => ({ recipe, nutrition: recipeNutrition(recipe, foods) }));
-  }, []);
+  return useLiveQuery(listRecipes, []);
 }
 
 export function useRecipe(id: string | undefined): RecipeWithNutrition | undefined | null {

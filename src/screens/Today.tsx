@@ -24,6 +24,7 @@ import { CopySheet, type CopyRequest } from './today/CopySheet';
 import { SaveTemplateSheet, type TemplateRequest } from './today/SaveTemplateSheet';
 import { dayPath } from '../app/routes';
 import { FEATURES } from '../app/features';
+import { MIN_BUDGET } from '../lib/calc/suggest';
 
 
 const TEMPLATE_NAME: Record<MealId, string> = {
@@ -170,6 +171,7 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
               onToggle={() => setExpanded((x) => ({ ...x, [m.id]: !x[m.id] }))}
               onAdd={() => navigate(`/hinzufuegen/${date}/${m.id}`)}
               onSuggest={() => navigate(`/vorschlaege/${date}/${m.id}`)}
+              showSuggest={date >= today}
               onCopyMeal={() => setCopyReq({ title: `${m.label} kopieren`, entries: list })}
               onSaveMeal={() => setTplReq({ entries: list, name: TEMPLATE_NAME[m.id] })}
               onCopyEntry={(e) => setCopyReq({ title: `„${e.label}“ kopieren`, entries: [e] })}
@@ -230,6 +232,7 @@ function MealCard({
   onToggle,
   onAdd,
   onSuggest,
+  showSuggest,
   onCopyMeal,
   onSaveMeal,
   onCopyEntry,
@@ -246,6 +249,8 @@ function MealCard({
   onToggle: () => void;
   onAdd: () => void;
   onSuggest: () => void;
+  /** Vorschläge nur für heute und kommende Tage */
+  showSuggest: boolean;
   onCopyMeal: () => void;
   onSaveMeal: () => void;
   onCopyEntry: (e: DiaryEntry) => void;
@@ -303,7 +308,7 @@ function MealCard({
           <Plus size={26} weight="bold" />
         </button>
       </div>
-      {FEATURES.suggestions && rest > 50 && (
+      {FEATURES.suggestions && showSuggest && rest >= MIN_BUDGET && (
         <div className="meal-card__chips">
           <Chip className="chip--accent" icon={Sparkle} onClick={onSuggest}>
             Vorschläge

@@ -2581,3 +2581,41 @@ html:has(.scanner) .toast-layer {
 .switch-row .list-row__sub {
   white-space: normal;
 }
+
+/* ---------- Vorschläge (Phase 8) ---------- */
+.suggest__budget {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.suggest__meal {
+  font-size: var(--fs-secondary);
+  color: var(--text-2);
+}
+.suggest__rest {
+  font-size: var(--fs-section);
+}
+.suggest__rest strong {
+  font-weight: var(--fw-bold);
+}
+.suggest__hint {
+  margin: var(--sp-2) var(--sp-4) 0;
+}
+.suggestion .result__unit {
+  white-space: nowrap;
+}
+.link--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--touch);
+}
+.result-list--flat {
+  box-shadow: none;
+  margin: 0 calc(-1 * var(--sp-4));
+  border-radius: 0;
+  border-top: 0.5px solid var(--separator);
+}
+.suggestion .result__sub {
+  white-space: normal;
+}

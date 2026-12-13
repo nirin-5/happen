@@ -89,6 +89,7 @@ const ROW_CHECKS: Partial<Record<TableName, (r: Record<string, unknown>) => bool
     isStr(r.name) &&
     Array.isArray(r.items) &&
     r.items.every((i: unknown) => isObj(i) && isStr(i.label) && isObj(i.nutrients) && isNum(i.nutrients.kcal)),
+  exclusions: (r) => isStr(r.id) && isStr(r.term) && (r.foodId === undefined || isStr(r.foodId)),
 };
 
 export function parseBackup(text: string): BackupFile {
