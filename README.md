@@ -44,3 +44,6 @@ Schlüssel antworten. Zutaten lassen sich aus Ideen und Rezepten direkt auf die 
 Unter dem „+“ in der Tab-Leiste erstellt „Wochenplan“ für sieben Tage je gewählter Mahlzeit ein Rezept (eine
 Anfrage pro Mahlzeit, zwei gleichzeitig). Der Plan wird lokal gespeichert und gehört zum Backup; einzelne Rezepte
 lassen sich tauschen, eintragen oder als Rezept speichern.
+Tage lassen sich schon beim Erstellen abwählen oder später streichen, etwa wenn man auswärts isst; sie bekommen
+kein Rezept. Mit „Für 2 Tage“ reicht jedes Rezept für zwei freie Tage, und in der Rezeptansicht legt „Für mehrere
+Tage nutzen“ weitere Reste-Tage fest. Die Mengen rechnet Happen dabei auf alle Tage des Rezepts um.

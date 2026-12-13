@@ -142,7 +142,13 @@ export interface PlanIngredient {
   source: 'memory' | 'search' | 'user' | 'none';
 }
 
-/** Ein Rezept im Wochenplan, für einen Tag und eine Mahlzeit */
+/** Ein Platz im Wochenplan: Tag und Mahlzeit */
+export interface PlanSlot {
+  date: ISODate;
+  meal: MealId;
+}
+
+/** Ein Rezept im Wochenplan: gekocht an Tag und Mahlzeit, Reste auf Wunsch an weiteren Plätzen */
 export interface WeekPlanItem {
   id: string;
   date: ISODate;
@@ -152,9 +158,13 @@ export interface WeekPlanItem {
   prepMinutes: number | null;
   ingredients: PlanIngredient[];
   steps: string[];
+  /** weitere Plätze mit diesem Rezept (Reste); Mengen und Portionen reichen für alle Plätze */
+  alsoOn?: PlanSlot[];
   /** als Rezept gespeichert */
   recipeId?: string;
-  /** zuletzt daraus eingetragen */
+  /** Einträge im Tagebuch je Platz („2026-12-14|dinner“ → Eintrag) */
+  entries?: Record<string, string>;
+  /** ältere Pläne: Eintrag für den Kochtag */
   entryId?: string;
 }
 
@@ -168,6 +178,10 @@ export interface WeekPlan {
   wishes: string[];
   note: string;
   items: WeekPlanItem[];
+  /** gestrichene Plätze, z. B. auswärts essen */
+  skipped?: PlanSlot[];
+  /** 2 = jedes Rezept reicht für zwei Tage */
+  cookDays?: number;
   createdAt: number;
   updatedAt: number;
 }

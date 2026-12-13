@@ -15,7 +15,14 @@ export interface PlanStarter {
   terms: string[];
   /** volles Ziel der Mahlzeit pro Portion (nach dem heutigen Tagesziel) */
   budget: (meal: MealId) => IdeaBudget;
-  request: (plan: Pick<WeekPlan, 'servings' | 'wishes' | 'note'>, meal: MealId, count: number, avoid: string[]) => RecipeRequest;
+  /** leftovers: Rezept reicht für mehrere Tage (Standard: wie im Plan eingestellt) */
+  request: (
+    plan: Pick<WeekPlan, 'servings' | 'wishes' | 'note' | 'cookDays'>,
+    meal: MealId,
+    count: number,
+    avoid: string[],
+    leftovers?: boolean,
+  ) => RecipeRequest;
   /** Rezepte für die freien Tage dieser Mahlzeiten anfragen (läuft im Hintergrund weiter) */
   start: (plan: WeekPlan, meals: MealId[]) => void;
 }
@@ -32,7 +39,7 @@ export function usePlanStarter(): PlanStarter | null {
   const terms = [...new Set(exclusions.map((x) => x.term.trim()).filter(Boolean))];
   const apiKey = settings.geminiKey;
   const model = settings.geminiModel || DEFAULT_GEMINI_MODEL;
-  const request: PlanStarter['request'] = (plan, meal, count, avoid) => ({
+  const request: PlanStarter['request'] = (plan, meal, count, avoid, leftovers = (plan.cookDays ?? 1) > 1) => ({
     mealLabel: MEAL_BY_ID[meal].label,
     perServing: budget(meal),
     servings: plan.servings,
@@ -41,6 +48,7 @@ export function usePlanStarter(): PlanStarter | null {
     note: plan.note,
     count,
     week: count > 1,
+    leftovers,
     avoid,
   });
   return {

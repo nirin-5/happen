@@ -34,8 +34,10 @@ export interface RecipeRequest {
   note?: string;
   /** so viele Rezepte; Standard IDEA_COUNT */
   count?: number;
-  /** Wochenplan: ein Rezept pro Tag */
+  /** Wochenplan: mehrere Rezepte für die Woche */
   week?: boolean;
+  /** wird für mehrere Tage gekocht und aufgewärmt */
+  leftovers?: boolean;
   /** Rezepte, die schon im Plan stehen und sich nicht wiederholen sollen */
   avoid?: string[];
 }
@@ -113,7 +115,12 @@ export function buildRecipePrompt(r: RecipeRequest): string {
   if (note) lines.push(`Zusätzlicher Wunsch: ${note}`);
   if (r.week) {
     lines.push(
-      `Wochenplan: ein Rezept pro Tag für ${r.count ?? IDEA_COUNT} Tage, abwechslungsreich über die Woche. Zutaten dürfen sich wiederholen, damit wenig übrig bleibt.`,
+      `Wochenplan: ${r.count ?? IDEA_COUNT} Rezepte für die Woche, abwechslungsreich. Zutaten dürfen sich wiederholen, damit wenig übrig bleibt.`,
+    );
+  }
+  if (r.leftovers) {
+    lines.push(
+      'Gekocht wird für mehrere Tage, die Reste werden aufgewärmt: wähle Gerichte, die sich dafür eignen. Mengen trotzdem nur für die angegebenen Portionen.',
     );
   }
   const avoid = [...new Set((r.avoid ?? []).map((n) => n.trim().slice(0, 60)).filter(Boolean))].slice(0, 30);

@@ -1,7 +1,7 @@
-// Wochenplan erstellen: je Mahlzeit eine Gemini-Anfrage für alle freien Tage, zwei gleichzeitig.
+// Wochenplan erstellen: je Mahlzeit eine Gemini-Anfrage für alle freien Plätze, zwei gleichzeitig.
 // Läuft unabhängig vom Bildschirm weiter, damit man fertige Tage schon ansehen kann, während der Rest entsteht.
 import { useSyncExternalStore } from 'react';
-import { fillMeal, getWeekPlan, missingDates } from '../db/weekPlan';
+import { fillMeal, getWeekPlan, missingGroups } from '../db/weekPlan';
 import { errorDetail, requestRecipes, toGeminiError, type GeminiErrorKind, type RecipeRequest } from '../lib/gemini';
 import type { MealId } from '../lib/meals';
 
@@ -66,18 +66,18 @@ export async function startPlanRun(input: PlanRunInput): Promise<void> {
       try {
         const plan = await getWeekPlan();
         if (!plan || plan.id !== input.planId) return;
-        const dates = missingDates(plan, meal);
+        const groups = missingGroups(plan, meal);
         let short = false;
-        if (dates.length) {
+        if (groups.length) {
           const ideas = await requestRecipes({
             apiKey: input.apiKey,
             model: input.model,
-            request: input.request(meal, dates.length, plan.items.map((i) => i.name)),
+            request: input.request(meal, groups.length, plan.items.map((i) => i.name)),
             signal: ac.signal,
             timeoutMs: WEEK_TIMEOUT_MS,
           });
           if (ac.signal.aborted) return;
-          short = (await fillMeal(input.planId, meal, ideas)) < dates.length;
+          short = (await fillMeal(input.planId, meal, ideas)) < groups.length;
         }
         update(meal, { state: 'done', short });
       } catch (e) {

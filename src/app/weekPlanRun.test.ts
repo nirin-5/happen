@@ -61,4 +61,35 @@ describe('Wochenplan erstellen', () => {
     expect(getPlanRun()!.meals.lunch).toEqual({ state: 'done', short: true });
     expect(missingDates((await getWeekPlan())!, 'lunch')).toHaveLength(5);
   });
+
+  it('für zwei Tage gekocht und gestrichene Tage: weniger Rezepte, alle freien Tage belegt', async () => {
+    const plan = await createWeekPlan({
+      start: '2026-12-14',
+      meals: ['dinner'],
+      servings: 2,
+      wishes: [],
+      note: '',
+      cookDays: 2,
+      skipped: [{ date: '2026-12-19', meal: 'dinner' }],
+    });
+    requestRecipes.mockImplementation(async ({ request }: { request: { count: number } }) =>
+      Array.from({ length: request.count }, (_, i) => idea(`R${i + 1}`)),
+    );
+    const counts: number[] = [];
+    await startPlanRun({
+      planId: plan.id,
+      meals: ['dinner'],
+      apiKey: 'k',
+      model: 'm',
+      request: (_meal, count) => {
+        counts.push(count);
+        return { mealLabel: 'Abendessen', perServing: { kcal: 600, protein: 30 }, servings: 2, exclusions: [], wishes: [], count };
+      },
+    });
+    expect(counts).toEqual([3]); // 6 freie Tage, je zwei
+    expect(getPlanRun()!.meals.dinner).toEqual({ state: 'done', short: false });
+    const saved = (await getWeekPlan())!;
+    expect(missingDates(saved, 'dinner')).toEqual([]);
+    expect(saved.items.map((i) => i.servings)).toEqual([4, 4, 4]);
+  });
 });

@@ -41,7 +41,7 @@ describe('Gemini: Prompt und Schema', () => {
     );
   });
 
-  it('Wochenplan: Anzahl, ein Rezept pro Tag, keine Wiederholungen', () => {
+  it('Wochenplan: Anzahl, Reste, keine Wiederholungen', () => {
     const p = buildRecipePrompt({
       mealLabel: 'Abendessen',
       perServing: { kcal: 600, protein: 35 },
@@ -50,9 +50,11 @@ describe('Gemini: Prompt und Schema', () => {
       wishes: [],
       count: 7,
       week: true,
+      leftovers: true,
       avoid: ['Linsen-Curry', ' Linsen-Curry ', 'Ofengemüse'],
     });
-    expect(p).toContain('Wochenplan: ein Rezept pro Tag für 7 Tage');
+    expect(p).toContain('Wochenplan: 7 Rezepte für die Woche');
+    expect(p).toContain('Reste werden aufgewärmt');
     expect(p).toContain('Schon im Plan, bitte nicht wiederholen: Linsen-Curry; Ofengemüse.');
     expect(systemInstruction(7)).toContain('Schlage genau 7 alltagstaugliche Rezepte vor');
     expect(systemInstruction(1)).toContain('Schlage genau ein alltagstaugliches Rezept vor.');

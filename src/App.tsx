@@ -105,6 +105,9 @@ function Shell() {
         <Route path="/rezept-idee">{() => <RecipeIdeaScreen key="plan" />}</Route>
         <Route path="/wochenplan" component={WeekPlanScreen} />
         <Route path="/wochenplan/:id">{(p) => <WeekPlanItemScreen key={p.id} id={p.id} />}</Route>
+        <Route path="/wochenplan/:id/:date/:meal">
+          {(p) => <WeekPlanItemScreen key={`${p.id}/${p.date}/${p.meal}`} id={p.id} date={p.date} meal={p.meal} />}
+        </Route>
         <Route path="/rezepte" component={RecipesScreen} />
         <Route path="/rezepte/neu">{() => <RecipeEditor key="neu" />}</Route>
         <Route path="/rezepte/:id/bearbeiten">{(p) => <RecipeEditor key={`edit-${p.id}`} id={p.id} />}</Route>

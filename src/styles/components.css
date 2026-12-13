@@ -3470,11 +3470,23 @@ html:has(.scanner) .toast-layer {
 }
 .plan-day__head {
   display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1) var(--sp-1);
+}
+.plan-day__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: baseline;
   gap: var(--sp-2);
-  margin: 0 var(--sp-1) var(--sp-2);
+  margin: 0;
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
+}
+.plan-day__edit {
+  flex: none;
+  color: var(--accent-ink);
 }
 .plan-day__name {
   font-family: var(--font-display);
@@ -3505,8 +3517,13 @@ html:has(.scanner) .toast-layer {
   font-weight: var(--fw-regular);
   color: var(--text-2);
 }
-.plan-item--empty .icon-circle {
+.plan-item--empty .icon-circle,
+.plan-item--skipped .icon-circle {
   opacity: 0.55;
+}
+.plan-item--skipped .plan-item__name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
 }
 .plan-item__done {
   flex: none;
