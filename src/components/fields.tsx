@@ -153,3 +153,80 @@ export function DateField({
     </div>
   );
 }
+
+/** Schieberegler mit Wertanzeige; speichert beim Loslassen (onCommit) */
+export function RangeField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format,
+  onChange,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  onChange: (v: number) => void;
+  onCommit: (v: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="field range-field">
+      <div className="range-field__head">
+        <label className="field__label" htmlFor={id}>
+          {label}
+        </label>
+        <span className="range-field__value num" aria-hidden>
+          {format(value)}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        className="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-valuetext={format(value)}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerUp={(e) => onCommit(Number((e.target as HTMLInputElement).value))}
+        onKeyUp={(e) => onCommit(Number((e.target as HTMLInputElement).value))}
+        onBlur={(e) => onCommit(Number(e.target.value))}
+      />
+      <div className="range-field__scale num" aria-hidden>
+        <span>{format(min)}</span>
+        <span>{format(max)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Ein/Aus-Schalter als Listenzeile (Checkbox mit role="switch") */
+export function SwitchRow({
+  label,
+  sub,
+  checked,
+  onChange,
+}: {
+  label: string;
+  sub?: ReactNode;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <label className="list-row switch-row" htmlFor={id}>
+      <span className="list-row__main">
+        <span className="list-row__title">{label}</span>
+        {sub && <span className="list-row__sub">{sub}</span>}
+      </span>
+      <input id={id} type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}

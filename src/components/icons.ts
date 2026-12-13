@@ -68,3 +68,5 @@ export { ShieldCheck } from '@phosphor-icons/react/dist/csr/ShieldCheck';
 export { ArrowSquareOut } from '@phosphor-icons/react/dist/csr/ArrowSquareOut';
 export { TrendUp } from '@phosphor-icons/react/dist/csr/TrendUp';
 export { Minus } from '@phosphor-icons/react/dist/csr/Minus';
+export { SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizontal';
+export { ForkKnife } from '@phosphor-icons/react/dist/csr/ForkKnife';

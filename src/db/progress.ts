@@ -6,7 +6,8 @@ import { getSettings, type Settings } from './settings';
 import type { Profile, WeightEntry } from './types';
 import { buildDayStats, rangeDates, type DayStat, type RangeKey } from '../lib/calc/progress';
 import { trendChange, trendOn, weightTrend, type TrendPoint } from '../lib/calc/trend';
-import { addDays, startOfWeek, type ISODate } from '../lib/date';
+import { addDays, ageOn, startOfWeek, type ISODate } from '../lib/date';
+import { microSummary, type MicroSummary } from '../lib/calc/micros';
 
 export interface ProgressData {
   start: ISODate;
@@ -15,6 +16,8 @@ export interface ProgressData {
   trend: TrendPoint[];
   weights: WeightEntry[];
   loggedThisWeek: Set<ISODate>;
+  /** Mikronährstoffe im Zeitraum (Ø pro protokolliertem Tag) */
+  micros: MicroSummary | null;
   profile: Profile;
   settings: Settings;
 }
@@ -33,10 +36,11 @@ export function useProgress(range: RangeKey, today: ISODate): ProgressData | nul
       db.activityLogs.where('date').between(addDays(start, -28), end, true, true).toArray(),
       db.weights.orderBy('date').toArray(),
     ]);
+    const inRange = entries.filter((e) => e.date >= start);
     const stats = buildDayStats({
       start,
       end,
-      entries: entries.filter((e) => e.date >= start),
+      entries: inRange,
       activities,
       weights,
       profile,
@@ -49,6 +53,7 @@ export function useProgress(range: RangeKey, today: ISODate): ProgressData | nul
       trend: weightTrend(weights, settings.trendAlpha, today),
       weights,
       loggedThisWeek: new Set(entries.filter((e) => e.date >= weekStart).map((e) => e.date)),
+      micros: microSummary(inRange, settings.microSelection, { sex: profile.sex, age: ageOn(profile.birthDate, end), phytate: settings.zincPhytate }),
       profile,
       settings,
     };

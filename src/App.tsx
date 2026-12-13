@@ -24,6 +24,9 @@ import { BodyMeasureScreen } from './screens/progress/BodyMeasureScreen';
 import { TrendSettings } from './screens/settings/TrendSettings';
 import { TemplateEditScreen, TemplatesScreen } from './screens/settings/TemplatesScreen';
 import { RecipesScreen } from './screens/recipes/RecipesScreen';
+import { MacroSettings } from './screens/settings/MacroSettings';
+import { MealSplitSettings } from './screens/settings/MealSplitSettings';
+import { MicroSettings } from './screens/settings/MicroSettings';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { RecipeEditor } from './screens/recipes/RecipeEditor';
 import { requestPersistOnce } from './db/storage';
@@ -84,6 +87,9 @@ function Shell() {
         <Route path="/mehr/profil" component={ProfileSettings} />
         <Route path="/mehr/lebensmittel" component={CustomFoods} />
         <Route path="/mehr/sport" component={SportSettings} />
+        <Route path="/mehr/makros" component={MacroSettings} />
+        <Route path="/mehr/mahlzeiten" component={MealSplitSettings} />
+        <Route path="/mehr/mikros" component={MicroSettings} />
         <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/vorlagen" component={TemplatesScreen} />
         <Route path="/mehr/vorlagen/:id">{(p) => <TemplateEditScreen key={p.id} id={p.id} />}</Route>

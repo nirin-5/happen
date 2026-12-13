@@ -1,4 +1,4 @@
-// Fortschritt (9.6): Logtreue, Zeitraum-Umschalter, Gewicht + Trend, kcal vs. Ziel, Protein, Makroverteilung, Körpermaße.
+// Fortschritt (9.6): Logtreue, Zeitraum-Umschalter, Gewicht + Trend, kcal vs. Ziel, Protein, Makroverteilung, Mikros, Körpermaße.
 import { useState } from 'react';
 import { Link, Redirect } from 'wouter';
 import { Page } from '../../components/Page';
@@ -15,6 +15,7 @@ import { trendChange, trendOn } from '../../lib/calc/trend';
 import { dateRange, fmtDate, fmtDateShort, todayISO, weekdayName, type ISODate } from '../../lib/date';
 import { fmtCount, fmtDec1, fmtInt, fmtSignedDec1 } from '../../lib/format';
 import { BodyCard } from './BodyCard';
+import { MicroSection } from './MicroSection';
 import { EmptyState } from '../../components/ui';
 
 const RANGE_OPTIONS = (Object.keys(RANGES) as RangeKey[]).map((k) => ({ value: k, label: RANGES[k].label }));
@@ -36,6 +37,7 @@ export function Progress() {
             <KcalSection data={data} range={range} />
             <ProteinSection data={data} range={range} />
             <MacroSection data={data} range={range} />
+            <MicroSection micros={data.micros} range={range} />
           </>
         )}
         <BodyCard />

@@ -9,16 +9,22 @@ import { roundNutrients, scaleNutrients } from '../lib/calc/nutrients';
 
 export type NewEntry = Omit<DiaryEntry, 'id' | 'createdAt'>;
 
+/** streng aufsteigende Zeitstempel: Reihenfolge bleibt eindeutig, auch bei zwei Einträgen in derselben Millisekunde */
+let lastCreatedAt = 0;
+function nextCreatedAt(): number {
+  lastCreatedAt = Math.max(Date.now(), lastCreatedAt + 1);
+  return lastCreatedAt;
+}
+
 export async function addEntry(e: NewEntry): Promise<DiaryEntry> {
-  const full: DiaryEntry = { ...e, nutrients: roundNutrients(e.nutrients, 2), id: newId(), createdAt: Date.now() };
+  const full: DiaryEntry = { ...e, nutrients: roundNutrients(e.nutrients, 2), id: newId(), createdAt: nextCreatedAt() };
   await db.diaryEntries.add(full);
   emit('diary');
   return full;
 }
 
 export async function addEntries(list: NewEntry[]): Promise<DiaryEntry[]> {
-  const now = Date.now();
-  const full = list.map((e, i) => ({ ...e, nutrients: roundNutrients(e.nutrients, 2), id: newId(), createdAt: now + i }));
+  const full = list.map((e) => ({ ...e, nutrients: roundNutrients(e.nutrients, 2), id: newId(), createdAt: nextCreatedAt() }));
   await db.diaryEntries.bulkAdd(full);
   emit('diary');
   return full;

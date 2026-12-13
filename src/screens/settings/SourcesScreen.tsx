@@ -45,6 +45,13 @@ const METHODS: { topic: string; refs: string[] }[] = [
     topic: 'Protein',
     refs: ['Jäger R et al. (2017): International Society of Sports Nutrition Position Stand: protein and exercise. J Int Soc Sports Nutr 14:20'],
   },
+  { topic: 'Ballaststoffe', refs: ['Deutsche Gesellschaft für Ernährung (DGE): Referenzwerte für die Nährstoffzufuhr – Ballaststoffe (Richtwert ≥ 30 g/Tag)'] },
+  {
+    topic: 'Mikronährstoffe',
+    refs: [
+      'Deutsche Gesellschaft für Ernährung (DGE): Referenzwerte für die Nährstoffzufuhr – Vitamine und Mineralstoffe, Erwachsene nach Geschlecht und Alter. Eisen für Frauen ab 51 Jahren: Wert nach der Menopause (Annahme). Zink nach Phytatzufuhr.',
+    ],
+  },
 ];
 
 const SOFTWARE: [string, string][] = [

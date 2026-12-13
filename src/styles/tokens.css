@@ -18,6 +18,8 @@
   /* Diagramme */
   --chart-raw: #aeaeb2;
   --chart-on-fill: #1c1c1e;
+  /* Mikronährstoff-Balken: eine Reihe, Markenfarbe */
+  --chart-micro: var(--accent);
 
   /* Kalorienring */
   --ring-ok: #639922;
