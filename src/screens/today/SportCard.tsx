@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { Card, IconCircle } from '../../components/ui';
 import { Plus, SoccerBall } from '../../components/icons';
 import { useActivities } from '../../db/sport';
-import { ACTIVITY_BY_ID, INTENSITY_LABEL } from '../../data/activities';
+import { CUSTOM_ACTIVITY, INTENSITY_LABEL, activityName } from '../../data/activities';
 import { ACTIVITY_ICONS } from '../sport/activityIcons';
 import type { ISODate } from '../../lib/date';
 import { fmtInt } from '../../lib/format';
@@ -32,16 +32,15 @@ export function SportCard({ date, credit, adaptive }: { date: ISODate; credit: n
       {has && (
         <ul className="sport-list">
           {logs.map((l) => {
-            const def = ACTIVITY_BY_ID[l.activityId];
             const I = ACTIVITY_ICONS[l.activityId] ?? SoccerBall;
             return (
               <li key={l.id}>
                 <Link href={`/sport/${date}/${l.id}`} className="sport-row">
                   <I size={20} className="sport-row__icon" aria-hidden />
                   <span className="sport-row__text">
-                    <span className="sport-row__name">{def?.name ?? 'Training'}</span>
+                    <span className="sport-row__name">{activityName(l)}</span>
                     <span className="sport-row__sub num">
-                      {fmtInt(l.minutes)} min · {INTENSITY_LABEL[l.level]}
+                      {fmtInt(l.minutes)} min · {l.activityId === CUSTOM_ACTIVITY ? 'eigene Angabe' : INTENSITY_LABEL[l.level]}
                     </span>
                   </span>
                   <span className="sport-row__kcal num">

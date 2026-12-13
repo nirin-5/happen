@@ -74,6 +74,10 @@ const SOFTWARE: [string, string][] = [
   ['zxing-wasm', 'MIT'],
   ['ZXing-C++', 'Apache-2.0'],
   ['Google Gen AI SDK (@google/genai)', 'Apache-2.0'],
+  ['Schrift Archivo (Omnibus-Type), Design „Kürbis“', 'SIL Open Font License 1.1'],
+  ['Schrift Bricolage Grotesque (Mathieu Triay), Design „Emaille“', 'SIL Open Font License 1.1'],
+  ['Schrift Nunito (Vernon Adams u. a.), Design „Aubergine“', 'SIL Open Font License 1.1'],
+  ['Schriften über Fontsource, in der App mitgeliefert', 'MIT'],
 ];
 
 export function SourcesScreen() {

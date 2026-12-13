@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link } from 'wouter';
 import { useBlsStatus } from '../../app/BlsLoader';
 import { Banner } from '../../components/ui';
-import { CloudArrowUp, Database, Fire, Warning } from '../../components/icons';
+import { CloudArrowUp, Database, Fire, Palette, Warning } from '../../components/icons';
+import { dismissDesignHint, useDesignHintDue } from '../../db/theme';
 import { snoozeBackupReminder, useBackupReminder, daysSince } from '../../db/backup';
 import { useCheckIn } from '../../db/adaptive';
 import { todayISO, type ISODate } from '../../lib/date';
@@ -16,8 +17,18 @@ export function TodayBanners({ date }: { date: ISODate }) {
   const today = todayISO();
   const checkIn = useCheckIn(today);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const designHint = useDesignHintDue();
   return (
     <>
+      {designHint && date === today && (
+        <Banner tone="accent" icon={Palette} onDismiss={() => dismissDesignHint()}>
+          <strong className="banner__title">Happen hat neue Designs</strong>
+          <span className="banner__text">Unter Mehr → Design wählst du zwischen Kürbis, Emaille, Aubergine und dem bisherigen Design.</span>
+          <Link href="/mehr/design" className="banner__link" onClick={() => dismissDesignHint()}>
+            Designs ansehen
+          </Link>
+        </Banner>
+      )}
       {checkIn && (checkIn.due || checkInOpen) && (
         <>
           {date === today && checkIn.due && (

@@ -16,6 +16,14 @@ npm run build      # Produktions-Build
 
 Jeder Push auf `main` wird per GitHub Actions gebaut, getestet und auf GitHub Pages veröffentlicht.
 
+## Designs
+
+Unter Mehr → Design stehen vier Designs zur Wahl, jeweils hell und dunkel (folgt dem Gerät):
+**Kürbis** (Standard), **Emaille**, **Aubergine** und **Klassisch** (das ursprüngliche Design).
+Alle Farben, Formen und Schriften kommen aus Tokens: `src/styles/tokens.css` (Klassisch) und
+`src/styles/themes.css` (die übrigen). Schriften (Archivo, Bricolage Grotesque, Nunito, OFL 1.1) werden
+mitgeliefert und nicht von fremden Servern geladen.
+
 ## Datenquellen
 
 - Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut, CC BY 4.0

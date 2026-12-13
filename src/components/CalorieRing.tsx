@@ -1,5 +1,5 @@
 // Kalorienring (9.6): grün bis zum Ziel, darüber komplett Beere. Füllt sich federnd,
-// die Zahl in der Mitte zählt mit. Bedeutung steht immer auch als Text daneben.
+// die Zahl in der Mitte zählt mit. Daneben Gegessen und Sport; das Ziel steckt im Ring (Bildschirmleser-Text).
 import { useEffect } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -15,7 +15,7 @@ export interface CalorieRingProps {
   stroke?: number;
 }
 
-export function CalorieRing({ goal, eaten, sportCredit = 0, size = 180, stroke = 16 }: CalorieRingProps) {
+export function CalorieRing({ goal, eaten, sportCredit = 0, size = 144, stroke = 14 }: CalorieRingProps) {
   const reduce = useReducedMotion();
   const over = goal > 0 && eaten > goal;
   const remaining = Math.round(goal - eaten);
@@ -70,19 +70,19 @@ export function CalorieRing({ goal, eaten, sportCredit = 0, size = 180, stroke =
         </div>
       </div>
       <dl className="ring__stats">
-        <div>
-          <dt>Ziel</dt>
-          <dd className="num">{fmtInt(goal)}</dd>
-        </div>
-        <div>
+        <div className="ring__stat">
           <dt>Gegessen</dt>
           <dd className="num">
             <AnimatedNumber value={eaten} />
+            <span className="ring__stat-unit"> kcal</span>
           </dd>
         </div>
-        <div>
+        <div className="ring__stat">
           <dt>Sport</dt>
-          <dd className="num ring__sport">{sportCredit > 0 ? `+${fmtInt(sportCredit)}` : '0'}</dd>
+          <dd className="num ring__sport">
+            {sportCredit > 0 ? `+${fmtInt(sportCredit)}` : '0'}
+            <span className="ring__stat-unit"> kcal</span>
+          </dd>
         </div>
       </dl>
       {over && <p className="ring__hint">Kein Problem, morgen geht’s normal weiter.</p>}

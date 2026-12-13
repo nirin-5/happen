@@ -17,6 +17,9 @@
     "url": "git+https://github.com/nirin-5/happen.git"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@google/genai": "^3.9.0",
     "@phosphor-icons/react": "^2.1.10",
     "barcode-detector": "^3.2.6",

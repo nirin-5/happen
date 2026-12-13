@@ -5,6 +5,8 @@ import { Page } from '../components/Page';
 import { ListGroup } from '../components/ui';
 import { CaretRight, type Icon } from '../components/icons';
 import { MORE_ITEMS } from './moreItems';
+import { useStoredTheme } from '../db/theme';
+import { themeName } from '../lib/themes';
 
 export function MoreRow({
   href,
@@ -37,12 +39,13 @@ export function MoreRow({
 }
 
 export function More() {
+  const theme = useStoredTheme();
   return (
     <Page title="Mehr">
       {MORE_ITEMS.map((g) => (
         <ListGroup key={g.title} title={g.title}>
           {g.items.map((it) => (
-            <MoreRow key={it.href} {...it} />
+            <MoreRow key={it.href} {...it} value={it.href === '/mehr/design' && theme ? themeName(theme) : undefined} />
           ))}
         </ListGroup>
       ))}

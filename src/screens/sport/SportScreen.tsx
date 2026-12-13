@@ -3,10 +3,10 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Button, Card, Chip, Segmented } from '../../components/ui';
-import { NumberField } from '../../components/fields';
+import { NumberField, TextField } from '../../components/fields';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { Bookmark, Trash } from '../../components/icons';
-import { ACTIVITIES, ACTIVITY_BY_ID, INTENSITIES, INTENSITY_LABEL } from '../../data/activities';
+import { ACTIVITIES, ACTIVITY_BY_ID, CUSTOM_ACTIVITY, CUSTOM_ACTIVITY_NAME, INTENSITIES, INTENSITY_LABEL, activityName } from '../../data/activities';
 import type { Intensity, WorkoutTemplate } from '../../db/types';
 import {
   addActivity,
@@ -18,7 +18,7 @@ import {
   useWorkoutTemplates,
 } from '../../db/sport';
 import { useDayContext } from '../../db/plan';
-import { sportCredit, sportKcal } from '../../lib/calc/sport';
+import { customKcal, sportCredit, sportKcal } from '../../lib/calc/sport';
 import { fmtDate, type ISODate } from '../../lib/date';
 import { fmtInt, fmtMet } from '../../lib/format';
 import { useUi } from '../../app/UiContext';
@@ -27,8 +27,9 @@ import { ACTIVITY_ICONS } from './activityIcons';
 
 const MINUTE_CHIPS = [30, 45, 60, 90];
 
-export function templateLabel(t: Pick<WorkoutTemplate, 'activityId' | 'minutes' | 'level'>): string {
-  return `${ACTIVITY_BY_ID[t.activityId]?.name ?? '?'} · ${fmtInt(t.minutes)} min · ${INTENSITY_LABEL[t.level]}`;
+export function templateLabel(t: Pick<WorkoutTemplate, 'activityId' | 'minutes' | 'level' | 'name' | 'kcal'>): string {
+  const detail = t.activityId === CUSTOM_ACTIVITY ? `${fmtInt(t.kcal ?? 0)} kcal` : INTENSITY_LABEL[t.level];
+  return `${activityName(t)} · ${fmtInt(t.minutes)} min · ${detail}`;
 }
 
 export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
@@ -40,6 +41,8 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
   const [activityId, setActivityId] = useState<string | null>(null);
   const [level, setLevel] = useState<Intensity>('medium');
   const [minutes, setMinutes] = useState<number | null>(60);
+  const [name, setName] = useState('');
+  const [kcal, setKcal] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   // beim Bearbeiten die gespeicherten Werte übernehmen
@@ -48,36 +51,51 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
       setActivityId(existing.activityId);
       setLevel(existing.level);
       setMinutes(existing.minutes);
+      if (existing.activityId === CUSTOM_ACTIVITY) {
+        setName(existing.name ?? '');
+        setKcal(existing.kcalNet);
+      }
     }
   }, [existing]);
 
   const back = () => navigate(dayPath(date), { replace: true });
-  const def = activityId ? ACTIVITY_BY_ID[activityId] : null;
+  const custom = activityId === CUSTOM_ACTIVITY;
+  const def = activityId && !custom ? ACTIVITY_BY_ID[activityId] : null;
   const lvl = def?.levels[level];
-  const valid = !!def && minutes != null && minutes >= 1 && minutes <= 600;
+  const selected = custom || !!def;
+  const valid =
+    selected && minutes != null && minutes >= 1 && minutes <= 600 && (!custom || (kcal != null && kcal >= 0 && kcal <= 5000));
 
-  const preview =
-    ctx && lvl && minutes ? sportKcal(lvl.met, ctx.weightKg, minutes, ctx.plan.bmr) : { gross: 0, net: 0 };
+  const preview = !ctx || !minutes
+    ? { gross: 0, net: 0 }
+    : custom
+      ? customKcal(kcal ?? 0, minutes, ctx.plan.bmr)
+      : lvl
+        ? sportKcal(lvl.met, ctx.weightKg, minutes, ctx.plan.bmr)
+        : { gross: 0, net: 0 };
   const share = ctx?.settings.creditShare ?? 0.5;
   const credit = sportCredit(preview.net, share);
   const adaptive = !!ctx?.plan.adaptive;
 
+  const currentInput = () =>
+    custom ? { activityId: CUSTOM_ACTIVITY, minutes: minutes ?? 0, level, name: name.trim() || undefined, kcal: kcal ?? 0 } : { activityId: def!.id, minutes: minutes ?? 0, level };
+
   const save = async () => {
-    if (!valid || !def || minutes == null) return;
+    if (!valid) return;
     setBusy(true);
-    const input = { date, activityId: def.id, minutes, level };
+    const input = { date, ...currentInput() };
     if (id) {
       await updateActivity(id, input);
       toast('Training gespeichert');
     } else {
       const log = await addActivity(input);
-      toast(`${def.name} eingetragen`, { label: 'Rückgängig', onClick: () => deleteActivity(log.id) });
+      toast(`${activityName(input)} eingetragen`, { label: 'Rückgängig', onClick: () => deleteActivity(log.id) });
     }
     back();
   };
 
   const addFromTemplate = async (t: WorkoutTemplate) => {
-    const log = await addActivity({ date, activityId: t.activityId, minutes: t.minutes, level: t.level });
+    const log = await addActivity({ date, activityId: t.activityId, minutes: t.minutes, level: t.level, name: t.name, kcal: t.kcal });
     toast(`${templateLabel(t)} eingetragen`, { label: 'Rückgängig', onClick: () => deleteActivity(log.id) });
     back();
   };
@@ -90,8 +108,8 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
   };
 
   const saveTemplate = async () => {
-    if (!valid || !def || minutes == null) return;
-    const r = await saveWorkoutTemplate({ activityId: def.id, minutes, level });
+    if (!valid) return;
+    const r = await saveWorkoutTemplate(currentInput());
     toast(r === 'saved' ? 'Als Vorlage gespeichert' : 'Diese Vorlage gibt es schon');
   };
 
@@ -148,8 +166,47 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
                 </button>
               );
             })}
+            <button
+              type="button"
+              className={`quick-item ${custom ? 'quick-item--active' : ''}`}
+              aria-pressed={custom}
+              onClick={() => setActivityId(CUSTOM_ACTIVITY)}
+              style={{ '--qi-bg': 'var(--accent-soft)', '--qi-fg': 'var(--accent-ink)' } as CSSProperties}
+            >
+              <span className="quick-item__icon">
+                <ACTIVITY_ICONS.eigenes size={26} weight="fill" />
+              </span>
+              <span className="quick-item__label">{CUSTOM_ACTIVITY_NAME}</span>
+            </button>
           </div>
         </section>
+
+        {custom && (
+          <>
+            <Card className="stack">
+              <TextField label="Name (optional)" value={name} onChange={setName} placeholder="z. B. Spinning, Klettern" maxLength={60} />
+              <NumberField label="Dauer" unit="min" digits={0} integer value={minutes} onChange={setMinutes} min={1} max={600} />
+              <div className="chip-row chip-row--wrap" role="group" aria-label="Dauer wählen">
+                {MINUTE_CHIPS.map((m) => (
+                  <Chip key={m} selected={minutes === m} onClick={() => setMinutes(m)}>
+                    {m} min
+                  </Chip>
+                ))}
+              </div>
+              <NumberField
+                label="Aktive Kalorien"
+                unit="kcal"
+                digits={0}
+                integer
+                value={kcal}
+                onChange={setKcal}
+                min={0}
+                max={5000}
+                hint="So, wie deine Fitnessuhr oder das Trainingsgerät sie anzeigt – ohne Ruheumsatz."
+              />
+            </Card>
+          </>
+        )}
 
         {def && lvl && (
           <>
@@ -172,6 +229,11 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
               </div>
             </Card>
 
+          </>
+        )}
+
+        {selected && (
+          <>
             <Card className="stack" aria-live="polite">
               <dl className="kv">
                 <div>
@@ -179,7 +241,7 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
                   <dd className="num">{fmtInt(preview.gross)} kcal</dd>
                 </div>
                 <div>
-                  <dt>davon über dem Ruheumsatz</dt>
+                  <dt>{custom ? 'davon aktiv (deine Angabe)' : 'davon über dem Ruheumsatz'}</dt>
                   <dd className="num">{fmtInt(preview.net)} kcal</dd>
                 </div>
                 <div className="kv__total">
@@ -203,7 +265,7 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
         )}
       </div>
 
-      {def && (
+      {selected && (
         <div className="page-footer">
           <div className="btn-row">
             {id && (

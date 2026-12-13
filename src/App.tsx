@@ -7,6 +7,7 @@ import { UpdatePrompt } from './app/UpdatePrompt';
 import { QuickMenu } from './app/QuickMenu';
 import { BlsLoader } from './app/BlsLoader';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
+import { useThemeSync } from './app/theme';
 import { Today } from './screens/Today';
 import { Welcome } from './screens/Welcome';
 import { AddFood } from './screens/add/AddFood';
@@ -32,6 +33,7 @@ import { ExclusionsScreen } from './screens/settings/ExclusionsScreen';
 import { SuggestScreen } from './screens/suggest/SuggestScreen';
 import { RecipeIdeaScreen } from './screens/recipes/RecipeIdeaScreen';
 import { GeminiSettings } from './screens/settings/GeminiSettings';
+import { DesignScreen } from './screens/settings/DesignScreen';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { RecipeEditor } from './screens/recipes/RecipeEditor';
 import { requestPersistOnce } from './db/storage';
@@ -49,6 +51,7 @@ function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
   const [location] = useLocation();
   useKeyboardInset();
+  useThemeSync();
   const fullscreen = FULLSCREEN.some((r) => r.test(location));
   // beim ersten Start dauerhaften Speicher anfragen (2.7 D2)
   useEffect(() => {
@@ -111,6 +114,7 @@ function Shell() {
         <Route path="/mehr/backup" component={BackupScreen} />
         <Route path="/mehr/speicher" component={StorageScreen} />
         <Route path="/mehr/quellen" component={SourcesScreen} />
+        <Route path="/mehr/design" component={DesignScreen} />
         <Route>{() => <Placeholder title="Nicht gefunden" />}</Route>
       </Switch>
       {!fullscreen && <TabBar onPlus={() => setQuickMenuOpen(true)} plusOpen={quickMenuOpen} />}

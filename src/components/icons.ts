@@ -75,3 +75,8 @@ export { Eye } from '@phosphor-icons/react/dist/csr/Eye';
 export { EyeSlash } from '@phosphor-icons/react/dist/csr/EyeSlash';
 export { SpinnerGap } from '@phosphor-icons/react/dist/csr/SpinnerGap';
 export { WifiSlash } from '@phosphor-icons/react/dist/csr/WifiSlash';
+export { Palette } from '@phosphor-icons/react/dist/csr/Palette';
+export { PersonSimpleHike } from '@phosphor-icons/react/dist/csr/PersonSimpleHike';
+export { PersonSimpleTaiChi } from '@phosphor-icons/react/dist/csr/PersonSimpleTaiChi';
+export { TennisBall } from '@phosphor-icons/react/dist/csr/TennisBall';
+export { Rows } from '@phosphor-icons/react/dist/csr/Rows';

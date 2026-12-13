@@ -8,6 +8,7 @@ export function Page({
   back,
   actions,
   titleExtra,
+  above,
   noTabbar,
   className = '',
 }: {
@@ -17,12 +18,15 @@ export function Page({
   back?: string | true;
   actions?: ReactNode;
   titleExtra?: ReactNode;
+  /** kleine Zeile über dem Titel, z. B. „‹ Heute“ */
+  above?: ReactNode;
   noTabbar?: boolean;
   className?: string;
 }) {
   const [, navigate] = useLocation();
   return (
     <main className={`page ${noTabbar ? 'page--no-tabbar' : ''} ${className}`}>
+      {above && <div className="page__above">{above}</div>}
       <header className="page__header">
         {back && (
           <button

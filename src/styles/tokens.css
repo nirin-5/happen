@@ -2,8 +2,13 @@
  * Design-Tokens für „Happen“ (KONZEPT.md, Abschnitt 9.2–9.4).
  * Komponenten verwenden ausschließlich diese Variablen, nie Hex-Werte direkt.
  * Hell/Dunkel folgt automatisch prefers-color-scheme.
+ *
+ * Dies ist das Design „Klassisch“. Weitere Designs (themes.css) überschreiben die Tokens über
+ * data-theme. Die Tokens werden an jedem Element mit data-theme neu deklariert, damit
+ * abgeleitete Werte (color-mix, var) auch in Design-Vorschauen stimmen.
  */
-:root {
+:root,
+[data-theme] {
   color-scheme: light dark;
 
   /* Akzent (Koralle) */
@@ -25,8 +30,6 @@
   --ring-ok: #639922;
   --ring-over: #d4537e;
   --ring-track-alpha: 15%;
-  --ring-track-ok: color-mix(in srgb, var(--ring-ok) var(--ring-track-alpha), transparent);
-  --ring-track-over: color-mix(in srgb, var(--ring-over) var(--ring-track-alpha), transparent);
 
   /* Makros */
   --macro-protein: #7f77dd;
@@ -93,6 +96,7 @@
   --fs-title: 1.647rem; /* 28 */
   --fs-ring: 2rem; /* 34 */
   --fs-section: 1.176rem; /* 20 */
+  --fs-stat: 1.412rem; /* 24 */
   --fs-body: 1rem; /* 17 */
   --fs-secondary: 0.882rem; /* 15 */
   --fs-small: 0.765rem; /* 13 – Minimum */
@@ -113,6 +117,7 @@
   /* Radien */
   --r-card: 16px;
   --r-control: 12px;
+  --r-button: var(--r-control);
   --r-chip: 999px;
   --r-sheet: 20px;
 
@@ -127,6 +132,50 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --content-max: 560px;
 
+  /* Gestalt: Schrift, Kanten und Flächen, die Designs unterschiedlich setzen */
+  --font-display: var(--font);
+  --fw-title: var(--fw-bold);
+  --title-stretch: 100%;
+  --title-tracking: normal;
+  --fw-ring: var(--fw-semibold);
+  --ring-stretch: 100%;
+  --bg-image: none;
+  --bg-size: auto;
+  --rim: var(--separator);
+  --card-border: none;
+  --btn-border: none;
+  --btn-lip: none;
+  --btn-lip-pressed: none;
+  --icon-ring: none;
+  --tabbar-bg: color-mix(in srgb, var(--surface) 92%, transparent);
+  --tabbar-border: 0.5px solid var(--separator);
+  --tabbar-ink: var(--text-2);
+  --tabbar-ink-active: var(--accent-ink);
+  /* schwebende Leiste: Abstand zum Rand, Rundung, Schatten */
+  --tabbar-margin: 0px;
+  --tabbar-bottom: 0px;
+  --tabbar-pad-bottom: var(--safe-bottom);
+  --tabbar-radius: 0;
+  --tabbar-shadow: none;
+  --tabbar-max: none;
+  /* Überschriften in Karten und Sheets */
+  --fw-heading: var(--fw-semibold);
+  --heading-stretch: 100%;
+  --group-title-transform: uppercase;
+  --group-title-tracking: 0.02em;
+  --group-title-weight: var(--fw-regular);
+  /* Hauptkarte auf „Heute“ (Kalorienring) */
+  --hero-bg: var(--surface);
+  --hero-ink: var(--text);
+  --hero-ink-2: var(--text-2);
+  --hero-ring-ok: var(--ring-ok);
+  --hero-ring-over: var(--ring-over);
+  --hero-sport: var(--sport);
+  /* Ringspur auf der Hauptkarte: leer = Ringfarbe, ein Design kann eine eigene setzen */
+  --hero-ring-track: initial;
+  --hero-border: var(--card-border);
+  --hero-shadow: var(--shadow-card);
+
   /* Bewegung */
   --dur-fast: 150ms;
   --dur: 250ms;
@@ -136,7 +185,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  [data-theme] {
     --accent: #f0997b;
     --accent-strong: #f5c4b3;
     --on-accent: #4a1b0c;

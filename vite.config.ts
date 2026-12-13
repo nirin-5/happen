@@ -35,7 +35,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,webmanifest,woff2}'],
         // BLS-Daten (mehrere MB) müssen offline verfügbar sein
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: 'index.html',

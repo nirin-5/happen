@@ -26,6 +26,24 @@ beforeEach(async () => {
   await db.weights.put({ date: '2026-12-10', kg: 80 });
 });
 
+describe('Eigenes Training', () => {
+  it('speichert Name und aktive kcal, brutto mit Ruheumsatz', async () => {
+    const log = await addActivity({ date: '2026-12-13', activityId: 'eigenes', minutes: 60, level: 'medium', name: ' Spinning ', kcal: 420 });
+    const bmr = bmrMifflin('male', 80, 180, 40);
+    expect(log).toMatchObject({ name: 'Spinning', kcalNet: 420, code: '' });
+    expect(log.kcalGross).toBe(Math.round(420 + bmr / 24));
+    expect((await sportNetForDate('2026-12-13')).net).toBe(420);
+  });
+
+  it('legt Vorlagen nur bei gleichem Namen und gleichen kcal doppelt nicht an', async () => {
+    const t = { activityId: 'eigenes', minutes: 45, level: 'medium' as const, name: 'Spinning', kcal: 350 };
+    expect(await saveWorkoutTemplate(t)).toBe('saved');
+    expect(await saveWorkoutTemplate(t)).toBe('exists');
+    expect(await saveWorkoutTemplate({ ...t, kcal: 400 })).toBe('saved');
+    expect(await saveWorkoutTemplate({ ...t, name: 'Klettern' })).toBe('saved');
+  });
+});
+
 describe('Sport-Einträge', () => {
   it('rechnen mit dem Gewicht und Grundumsatz des Tages', async () => {
     const log = await addActivity({ date: '2026-12-13', activityId: 'fussball', minutes: 90, level: 'medium' });

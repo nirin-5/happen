@@ -1,0 +1,275 @@
+/*
+ * Weitere Designs. Jedes Design überschreibt Tokens aus tokens.css („Klassisch“).
+ * Regel: Jedes Token, das ein Design für hell setzt, setzt es auch für dunkel – sonst
+ * gewinnt im Dunkelmodus der helle Wert des Designs über den dunklen von „Klassisch“.
+ * Die Markenfarbe Orange (--accent) bleibt in allen Designs gleich.
+ */
+
+/* ======================================================================
+ * Emaille – gesprenkeltes Emaille-Geschirr: weiße Flächen mit dunklem Rand,
+ * Sprenkel im Hintergrund, Knöpfe mit Emaille-Kante. Schrift: Bricolage Grotesque.
+ * ==================================================================== */
+[data-theme='emaille'] {
+  --font: 'Bricolage Grotesque Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font);
+  --fw-title: 800;
+  --title-tracking: -0.01em;
+  --fw-ring: 800;
+  --fw-heading: 700;
+
+  --accent-soft: #fbe4d9;
+  --accent-ink: #a63d16;
+
+  --bg: #e3e9ef;
+  --surface: #fcfcfa;
+  --surface-raised: #fcfcfa;
+  --segment-active: #fcfcfa;
+  --text: #1d2944;
+  --text-2: #4d5a75;
+  --separator: #d3dae4;
+  --fill: rgba(34, 48, 79, 0.08);
+  --fill-strong: rgba(34, 48, 79, 0.16);
+  --rim: #22304f;
+  --speckle: #c6d0db;
+  --speckle-dark: #7d8cab;
+  --bg-image: radial-gradient(circle at 37% 61%, var(--speckle-dark) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle at 81% 13%, var(--speckle-dark) 0 0.5px, transparent 1px),
+    radial-gradient(circle at 12% 27%, var(--speckle) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 64% 88%, var(--speckle) 0 0.7px, transparent 1.3px),
+    radial-gradient(circle at 46% 42%, var(--speckle) 0 0.9px, transparent 1.5px);
+  --bg-size: 113px 97px, 151px 139px, 47px 53px, 71px 59px, 89px 107px;
+
+  --r-card: 22px;
+  --r-control: 14px;
+  --r-sheet: 26px;
+  --card-border: 2px solid var(--rim);
+  --btn-border: 2px solid var(--rim);
+  --btn-lip: 0 3px 0 var(--rim);
+  --btn-lip-pressed: 0 1px 0 var(--rim);
+  --icon-ring: inset 0 0 0 1.5px var(--rim);
+  --shadow-card: none;
+  --shadow-segment: 0 0 0 1.5px var(--rim);
+  --tabbar-bg: var(--surface);
+  --tabbar-border: 2px solid var(--rim);
+  --group-title-transform: none;
+  --group-title-tracking: 0;
+  --group-title-weight: var(--fw-semibold);
+}
+
+/* ======================================================================
+ * Kürbis – Farbfläche statt Akzent: die Hauptkarte ist kürbisorange, der Ring grün
+ * wie der Stiel. Schmale, kräftige Zahlen wie auf Marktschildern. Schrift: Archivo.
+ * ==================================================================== */
+[data-theme='kuerbis'] {
+  --font: 'Archivo Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font);
+  --fs-title: 2rem;
+  --fw-title: 800;
+  --title-stretch: 72%;
+  --fs-ring: 2.35rem;
+  --fw-ring: 800;
+  --ring-stretch: 72%;
+  --fw-heading: 800;
+  --heading-stretch: 82%;
+
+  --accent-soft: #fde3d6;
+  --accent-ink: #a63d16;
+
+  --bg: #fbeee6;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --segment-active: #ffffff;
+  --text: #2e1a10;
+  --text-2: #75513f;
+  --separator: #f1dcd0;
+  --fill: rgba(166, 61, 22, 0.08);
+  --fill-strong: rgba(166, 61, 22, 0.16);
+  --rim: var(--separator);
+
+  --r-card: 20px;
+  --r-button: 999px;
+  --shadow-card: none;
+  --group-title-transform: none;
+  --group-title-tracking: 0;
+  --group-title-weight: var(--fw-semibold);
+
+  --hero-bg: #b3421b;
+  --hero-ink: #ffffff;
+  --hero-ink-2: #ffeae0;
+  --hero-ring-ok: #d9f2a0;
+  --hero-ring-over: #ffd0e0;
+  --hero-ring-track: #ffffff;
+  --hero-sport: #ffeae0;
+  --hero-border: none;
+  --hero-shadow: none;
+}
+
+/* ======================================================================
+ * Aubergine – ruhiger Abend: Pflaumentöne, die Hauptkarte in Auberginenschale,
+ * Orange leuchtet dagegen. Weiche, große Rundungen. Schrift: Nunito.
+ * ==================================================================== */
+[data-theme='aubergine'] {
+  --font: 'Nunito Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font);
+  --fw-title: 800;
+  --fw-ring: 800;
+  --fw-heading: 800;
+
+  --accent-soft: #fbe4d9;
+  --accent-ink: #a63d16;
+
+  --bg: #f2edf3;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --segment-active: #ffffff;
+  --text: #2b1832;
+  --text-2: #6b5873;
+  --separator: #e6dde8;
+  --fill: rgba(91, 52, 102, 0.08);
+  --fill-strong: rgba(91, 52, 102, 0.16);
+  --rim: var(--separator);
+
+  --r-card: 26px;
+  --r-control: 16px;
+  --r-button: 999px;
+  --r-sheet: 28px;
+  --shadow-card: 0 1px 2px rgba(58, 31, 68, 0.05), 0 6px 20px rgba(58, 31, 68, 0.07);
+  --group-title-transform: none;
+  --group-title-tracking: 0;
+  --group-title-weight: var(--fw-semibold);
+
+  --hero-bg: #3a1f44;
+  --hero-ink: #ffffff;
+  --hero-ink-2: #d9c8df;
+  --hero-ring-ok: #a6d66b;
+  --hero-ring-over: #f2a0be;
+  --hero-ring-track: #ffffff;
+  --hero-sport: #f5b59d;
+  --hero-border: none;
+  --hero-shadow: 0 10px 28px rgba(58, 31, 68, 0.22);
+
+  /* schwebende Tab-Leiste in Auberginenschale */
+  --tabbar-bg: #3a1f44;
+  --tabbar-border: none;
+  --tabbar-ink: #cdb9d4;
+  --tabbar-ink-active: #f5b59d;
+  --tabbar-margin: var(--sp-3);
+  --tabbar-bottom: max(var(--safe-bottom), var(--sp-3));
+  --tabbar-pad-bottom: 0px;
+  --tabbar-radius: 24px;
+  --tabbar-shadow: 0 8px 24px rgba(43, 24, 50, 0.28);
+  --tabbar-max: 540px;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='emaille'] {
+    --accent-soft: #4a1b0c;
+    --accent-ink: var(--accent-strong);
+
+    --bg: #141d31;
+    --surface: #1d2840;
+    --surface-raised: #26324d;
+    --segment-active: #3a4866;
+    --text: #f1f4f9;
+    --text-2: #a9b4c8;
+    --separator: #2e3a55;
+    --fill: rgba(169, 180, 200, 0.14);
+    --fill-strong: rgba(169, 180, 200, 0.24);
+    --rim: #6a7da5;
+    --speckle: #24304b;
+    --speckle-dark: #6f80a4;
+    --bg-image: radial-gradient(circle at 37% 61%, var(--speckle-dark) 0 0.6px, transparent 1.1px),
+      radial-gradient(circle at 81% 13%, var(--speckle-dark) 0 0.5px, transparent 1px),
+      radial-gradient(circle at 12% 27%, var(--speckle) 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 64% 88%, var(--speckle) 0 0.7px, transparent 1.3px),
+      radial-gradient(circle at 46% 42%, var(--speckle) 0 0.9px, transparent 1.5px);
+    --bg-size: 113px 97px, 151px 139px, 47px 53px, 71px 59px, 89px 107px;
+
+    --r-card: 22px;
+    --r-control: 14px;
+    --r-sheet: 26px;
+    --card-border: 2px solid var(--rim);
+    --btn-border: 2px solid var(--rim);
+    --btn-lip: 0 3px 0 var(--rim);
+    --btn-lip-pressed: 0 1px 0 var(--rim);
+    --icon-ring: inset 0 0 0 1.5px var(--rim);
+    --shadow-card: none;
+    --shadow-segment: 0 0 0 1.5px var(--rim);
+    --tabbar-bg: var(--surface);
+    --tabbar-border: 2px solid var(--rim);
+  }
+
+  [data-theme='kuerbis'] {
+    --accent-soft: #4a1b0c;
+    --accent-ink: var(--accent-strong);
+
+    --bg: #1c120d;
+    --surface: #2a1b13;
+    --surface-raised: #36241a;
+    --segment-active: #5a3e2f;
+    --text: #fff3ec;
+    --text-2: #cbb0a2;
+    --separator: #3f2b20;
+    --fill: rgba(240, 153, 123, 0.12);
+    --fill-strong: rgba(240, 153, 123, 0.22);
+    --rim: var(--separator);
+
+    --r-card: 20px;
+    --r-button: 999px;
+    --shadow-card: none;
+
+    --hero-bg: #8e3414;
+    --hero-ink: #ffffff;
+    --hero-ink-2: #ffd9c9;
+    --hero-ring-ok: #c4e88a;
+    --hero-ring-over: #ffc2d6;
+    --hero-ring-track: #ffffff;
+    --hero-sport: #ffd9c9;
+    --hero-border: none;
+    --hero-shadow: none;
+  }
+
+  [data-theme='aubergine'] {
+    --accent-soft: #4a1b0c;
+    --accent-ink: var(--accent-strong);
+
+    --bg: #170d1c;
+    --surface: #241529;
+    --surface-raised: #301d37;
+    --segment-active: #4a3354;
+    --text: #f7eff9;
+    --text-2: #bba7c2;
+    --separator: #3a2742;
+    --fill: rgba(187, 167, 194, 0.14);
+    --fill-strong: rgba(187, 167, 194, 0.24);
+    --rim: var(--separator);
+
+    --r-card: 26px;
+    --r-control: 16px;
+    --r-button: 999px;
+    --r-sheet: 28px;
+    --shadow-card: none;
+
+    --hero-bg: #3b2245;
+    --hero-ink: #ffffff;
+    --hero-ink-2: #d9c8df;
+    --hero-ring-ok: #a6d66b;
+    --hero-ring-over: #f2a0be;
+    --hero-ring-track: #ffffff;
+    --hero-sport: #f5b59d;
+    --hero-border: none;
+    --hero-shadow: none;
+
+    --tabbar-bg: #3b2245;
+    --tabbar-border: none;
+    --tabbar-ink: #cdb9d4;
+    --tabbar-ink-active: #f5b59d;
+    --tabbar-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Vorschau-Ausschnitte (Mehr → Design) tragen ihr eigenes data-theme */
+[data-theme]:not(html) {
+  font-family: var(--font);
+  color: var(--text);
+}

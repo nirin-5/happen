@@ -163,6 +163,8 @@ export interface ActivityLog {
   kcalGross: number;
   kcalNet: number;
   createdAt: number;
+  /** nur bei eigenem Training: selbst gewählter Name */
+  name?: string;
 }
 
 export interface WorkoutTemplate {
@@ -170,6 +172,9 @@ export interface WorkoutTemplate {
   activityId: string;
   minutes: number;
   level: Intensity;
+  /** nur bei eigenem Training: Name und aktive kcal */
+  name?: string;
+  kcal?: number;
 }
 
 export interface WeightEntry {

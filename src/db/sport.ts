@@ -3,8 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, newId } from './db';
 import { getProfile, getWeightOn } from './profile';
 import type { ActivityLog, Intensity, WorkoutTemplate } from './types';
-import { ACTIVITY_BY_ID } from '../data/activities';
-import { sportKcal } from '../lib/calc/sport';
+import { ACTIVITY_BY_ID, CUSTOM_ACTIVITY } from '../data/activities';
+import { customKcal, sportKcal } from '../lib/calc/sport';
 import { computeBmr } from '../lib/calc/plan';
 import { ageOn, type ISODate } from '../lib/date';
 
@@ -13,30 +13,37 @@ export interface ActivityInput {
   activityId: string;
   minutes: number;
   level: Intensity;
+  /** nur eigenes Training */
+  name?: string;
+  /** nur eigenes Training: aktive kcal (ohne Ruheumsatz), wie Fitnessuhren sie zeigen */
+  kcal?: number;
 }
 
 /** Berechnet brutto/netto mit dem Gewicht und Grundumsatz an diesem Tag */
 export async function buildActivityLog(input: ActivityInput, id = newId('act:'), createdAt = Date.now()): Promise<ActivityLog> {
+  const custom = input.activityId === CUSTOM_ACTIVITY;
   const def = ACTIVITY_BY_ID[input.activityId];
-  if (!def) throw new Error(`Unbekannte Aktivität: ${input.activityId}`);
-  const lvl = def.levels[input.level];
+  if (!custom && !def) throw new Error(`Unbekannte Aktivität: ${input.activityId}`);
   const profile = await getProfile();
   if (!profile) throw new Error('Kein Profil');
   const weight = (await getWeightOn(input.date)) ?? profile.weightKg;
   const bmr = computeBmr(profile, weight, ageOn(profile.birthDate, input.date));
+  const base = { id, date: input.date, activityId: input.activityId, minutes: input.minutes, level: input.level, createdAt };
+  if (custom) {
+    const { gross, net } = customKcal(input.kcal ?? 0, input.minutes, bmr);
+    const hours = Math.max(1, input.minutes) / 60;
+    return {
+      ...base,
+      met: Math.round((gross / (weight * hours)) * 10) / 10,
+      code: '',
+      kcalGross: Math.round(gross),
+      kcalNet: Math.round(net),
+      name: input.name?.trim() || undefined,
+    };
+  }
+  const lvl = def.levels[input.level];
   const { gross, net } = sportKcal(lvl.met, weight, input.minutes, bmr);
-  return {
-    id,
-    date: input.date,
-    activityId: input.activityId,
-    minutes: input.minutes,
-    level: input.level,
-    met: lvl.met,
-    code: lvl.code,
-    kcalGross: Math.round(gross),
-    kcalNet: Math.round(net),
-    createdAt,
-  };
+  return { ...base, met: lvl.met, code: lvl.code, kcalGross: Math.round(gross), kcalNet: Math.round(net) };
 }
 
 export async function addActivity(input: ActivityInput): Promise<ActivityLog> {
@@ -80,7 +87,11 @@ export function useWorkoutTemplates(): WorkoutTemplate[] | undefined {
 /** Speichert eine Vorlage; gleiche Kombination wird nicht doppelt angelegt. */
 export async function saveWorkoutTemplate(t: Omit<WorkoutTemplate, 'id'>): Promise<'saved' | 'exists'> {
   const all = await db.workoutTemplates.toArray();
-  if (all.some((x) => x.activityId === t.activityId && x.minutes === t.minutes && x.level === t.level)) return 'exists';
+  const same = (x: Omit<WorkoutTemplate, 'id'>) =>
+    x.activityId === t.activityId &&
+    x.minutes === t.minutes &&
+    (t.activityId === CUSTOM_ACTIVITY ? (x.name ?? '') === (t.name ?? '') && x.kcal === t.kcal : x.level === t.level);
+  if (all.some(same)) return 'exists';
   await db.workoutTemplates.add({ ...t, id: newId('wt:') });
   return 'saved';
 }

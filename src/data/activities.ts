@@ -115,6 +115,52 @@ export const ACTIVITIES: ActivityDef[] = [
       high: { code: '18280', met: 10.5, label: 'schnell', compendium: 'Swimming, crawl, fast speed, ~75 yards/minute, vigorous effort' },
     },
   },
+  {
+    id: 'wandern',
+    name: 'Wandern',
+    levels: {
+      light: { code: '17081', met: 3.8, label: 'gemütlich, ohne Gepäck', compendium: 'Hiking slowly or ambling through fields and hillsides, no load' },
+      medium: { code: '17082', met: 5.3, label: 'normales Tempo, ohne Gepäck', compendium: 'Hiking or walking at a normal pace through fields and hillsides, no load' },
+      high: { code: '17080', met: 6.0, label: 'querfeldein', compendium: 'Hiking, cross country (Taylor Code 040)' },
+    },
+  },
+  {
+    id: 'tennis',
+    name: 'Tennis',
+    levels: {
+      light: { code: '15685', met: 4.5, label: 'Doppel', compendium: 'Tennis, doubles' },
+      medium: { code: '15675', met: 6.8, label: 'Einzel, mittlere Anstrengung', compendium: 'Tennis, general, moderate effort' },
+      high: { code: '15676', met: 8.0, label: 'Wettkampf', compendium: 'Tennis, general, competitive' },
+    },
+  },
+  {
+    id: 'yoga',
+    name: 'Yoga',
+    levels: {
+      light: { code: '02150', met: 2.3, label: 'Hatha', compendium: 'Yoga, Hatha' },
+      medium: { code: '02160', met: 4.0, label: 'Power-Yoga', compendium: 'Yoga, Power' },
+      high: { code: '02153', met: 8.0, label: 'Hatha, hohe Intensität', compendium: 'Yoga, Hatha, high intensity' },
+    },
+  },
+  {
+    id: 'rudern',
+    name: 'Ruder\u00adgerät',
+    levels: {
+      light: { code: '02071', met: 5.0, label: 'unter 100 Watt', compendium: 'Rowing, stationary ergometer, general, <100 watts, moderate effort' },
+      medium: { code: '02072', met: 7.5, label: '100–149 Watt', compendium: 'Rowing, stationary, 100 to 149 watts, vigorous effort' },
+      high: { code: '02073', met: 11.0, label: '150–199 Watt', compendium: 'Rowing, stationary, 150 to 199 watts, vigorous effort' },
+    },
+  },
 ];
 
 export const ACTIVITY_BY_ID: Record<string, ActivityDef> = Object.fromEntries(ACTIVITIES.map((a) => [a.id, a]));
+
+/** Eigenes Training: Name, Dauer und aktive kcal gibt man selbst ein (z. B. von der Fitnessuhr) */
+export const CUSTOM_ACTIVITY = 'eigenes';
+export const CUSTOM_ACTIVITY_NAME = 'Eigenes Training';
+
+/** Anzeigename eines Trainings oder einer Vorlage */
+export function activityName(a: { activityId: string; name?: string }): string {
+  if (a.activityId === CUSTOM_ACTIVITY) return a.name?.trim() || CUSTOM_ACTIVITY_NAME;
+  return ACTIVITY_BY_ID[a.activityId]?.name.replace(/\u00ad/g, '') ?? 'Training';
+}

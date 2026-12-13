@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import { DEFAULT_MEAL_TIMES, type MealId, type MealTimeBounds } from '../lib/meals';
 import type { MicroKey } from './types';
+import type { ThemeId } from '../lib/themes';
 
 export interface Settings {
   /** Anteil der Sport-Nettokalorien, der aufs Tagesziel kommt (0–1) */
@@ -31,6 +32,10 @@ export interface Settings {
   blsVersion: string | null;
   persistRequested: boolean;
   lastConfettiWeek: string | null;
+  /** Design der App (Mehr → Design) */
+  theme: ThemeId;
+  /** Hinweis auf die neuen Designs schon gesehen */
+  designHintSeen: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +60,8 @@ export const DEFAULT_SETTINGS: Settings = {
   blsVersion: null,
   persistRequested: false,
   lastConfettiWeek: null,
+  theme: 'kuerbis',
+  designHintSeen: false,
 };
 
 export async function getSettings(): Promise<Settings> {

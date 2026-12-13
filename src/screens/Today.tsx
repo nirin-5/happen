@@ -1,11 +1,11 @@
-// „Heute“ (9.6): Kalorienring, Makrobalken, vier Mahlzeiten-Karten, Sport- und Gewicht-Karte.
+// „Heute“ (9.6): Kalorienring, Makrobalken, vier Mahlzeiten-Karten, Sport-Karte. Gewicht trägt man über „+“ ein.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Redirect, useLocation } from 'wouter';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Page } from '../components/Page';
 import { CalorieRing } from '../components/CalorieRing';
 import { MacroBars } from '../components/MacroBars';
-import { Card, Chip, IconCircle } from '../components/ui';
+import { Card, IconCircle } from '../components/ui';
 import { Bookmark, CaretLeft, CaretRight, Check, Copy, Plus, Sparkle } from '../components/icons';
 import { useDayEntries, totalKcal } from '../db/diary';
 import { useDayContext } from '../db/plan';
@@ -19,7 +19,6 @@ import { useUi } from '../app/UiContext';
 import { EntryRow } from './today/EntryRow';
 import { TodayBanners } from './today/TodayBanners';
 import { SportCard } from './today/SportCard';
-import { WeightCard } from './today/WeightCard';
 import { CopySheet, type CopyRequest } from './today/CopySheet';
 import { SaveTemplateSheet, type TemplateRequest } from './today/SaveTemplateSheet';
 import { dayPath } from '../app/routes';
@@ -104,6 +103,14 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
     <Page
       title={title}
       className="today"
+      above={
+        date !== today && (
+          <button type="button" className="today-back" onClick={() => navigate('/')}>
+            <CaretLeft size={18} weight="bold" aria-hidden />
+            Heute
+          </button>
+        )
+      }
       titleExtra={
         <div className="date-nav" data-noswipe>
           <button type="button" className="icon-btn" aria-label="Vorheriger Tag" onClick={() => goTo(addDays(date, -1))}>
@@ -128,13 +135,8 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
     >
       <div className="stack" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <TodayBanners date={date} />
-        {date !== today && (
-          <button type="button" className="back-to-today" onClick={() => navigate('/')}>
-            Zurück zu heute
-          </button>
-        )}
 
-        <Card>
+        <Card className="hero">
           <div ref={ringRef}>
             <CalorieRing goal={plan ? Math.round(plan.target) : 0} eaten={eaten} sportCredit={plan ? plan.sportCredit : 0} />
           </div>
@@ -190,7 +192,6 @@ export function Today({ date: dateParam }: { date?: ISODate }) {
         )}
 
         <SportCard date={date} credit={plan?.sportCredit ?? 0} adaptive={!!plan?.adaptive} />
-        <WeightCard date={date} />
       </div>
 
       <AnimatePresence>
@@ -304,17 +305,15 @@ function MealCard({
           </span>
           {entries.length > 0 && <span className="meal-card__count">{entries.length}</span>}
         </button>
+        {FEATURES.suggestions && showSuggest && rest >= MIN_BUDGET && (
+          <button type="button" className="icon-btn icon-btn--accent meal-card__suggest" aria-label={`${meal.label}: Vorschläge`} onClick={onSuggest}>
+            <Sparkle size={22} weight="fill" />
+          </button>
+        )}
         <button type="button" className="icon-btn icon-btn--accent meal-card__add" aria-label={`${meal.label}: Essen hinzufügen`} onClick={onAdd}>
           <Plus size={26} weight="bold" />
         </button>
       </div>
-      {FEATURES.suggestions && showSuggest && rest >= MIN_BUDGET && (
-        <div className="meal-card__chips">
-          <Chip className="chip--accent" icon={Sparkle} onClick={onSuggest}>
-            Vorschläge
-          </Chip>
-        </div>
-      )}
       <AnimatePresence initial={false}>
         {expanded && (
           <motion.div

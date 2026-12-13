@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sportCredit, sportKcal } from './sport';
-import { ACTIVITIES } from '../../data/activities';
+import { customKcal, sportCredit, sportKcal } from './sport';
+import { ACTIVITIES, CUSTOM_ACTIVITY, activityName } from '../../data/activities';
 
 describe('Sportkalorien', () => {
   it('rechnet das Beispiel aus dem Konzept: 80 kg, BMR 1.780, 90 min Fußball mittel', () => {
@@ -39,5 +39,25 @@ describe('Aktivitätskatalog', () => {
     expect(fussball.levels.medium).toMatchObject({ code: '15610', met: 7.0 });
     const laufen = ACTIVITIES.find((a) => a.id === 'laufen')!;
     expect(laufen.levels.high).toMatchObject({ code: '12090', met: 12.0 });
+  });
+});
+
+describe('Eigenes Training', () => {
+  it('nimmt die aktiven kcal als netto und rechnet den Ruheumsatz für brutto dazu', () => {
+    const { gross, net } = customKcal(420, 60, 1800);
+    expect(net).toBe(420);
+    expect(gross).toBeCloseTo(495, 5);
+    expect(customKcal(-10, 30, 1800).net).toBe(0);
+  });
+
+  it('heißt wie eingegeben oder „Eigenes Training“', () => {
+    expect(activityName({ activityId: CUSTOM_ACTIVITY, name: '  Spinning ' })).toBe('Spinning');
+    expect(activityName({ activityId: CUSTOM_ACTIVITY })).toBe('Eigenes Training');
+    expect(activityName({ activityId: 'krafttraining' })).toBe('Krafttraining');
+  });
+
+  it('der Katalog hat 11 Sportarten, dazu kommt das eigene Training', () => {
+    expect(ACTIVITIES).toHaveLength(11);
+    expect(ACTIVITIES.some((a) => a.id === CUSTOM_ACTIVITY)).toBe(false);
   });
 });
