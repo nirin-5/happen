@@ -2,6 +2,7 @@
 // Voraussetzung: `npx vite preview --port 4173` läuft (Basis /happen/).
 // Aufruf: node scripts/check-ui.mjs [szenario-datei.mjs]
 // Ein Szenario exportiert `default` als Liste von { name, hash, setup?(page), action?(page) }.
+// hash: null = auf der aktuellen Seite weitermachen (für zusammenhängende Abläufe).
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -38,8 +39,8 @@ for (const scheme of ['light', 'dark']) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   for (const sc of scenarios) {
-    await page.goto(base + (sc.hash ?? '#/'));
-    if (fontScale !== 1) await page.addStyleTag({ content: `html{font-size:${106.25 * fontScale}% !important}` });
+    if (sc.hash !== null) await page.goto(base + (sc.hash ?? '#/'));
+    if (fontScale !== 1 && sc.hash !== null) await page.addStyleTag({ content: `html{font-size:${106.25 * fontScale}% !important}` });
     if (sc.setup) await sc.setup(page);
     await page.waitForTimeout(sc.wait ?? 900);
     if (sc.action) await sc.action(page);

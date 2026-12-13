@@ -73,6 +73,7 @@
   /* Status */
   --warning: #ba7517;
   --warning-soft: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  --warning-ink: #854f0b;
   --danger: #e24b4a;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
   --success: var(--ring-ok);
@@ -177,6 +178,7 @@
 
     --warning: #fac775;
     --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+    --warning-ink: var(--warning);
     --danger: #f09595;
     --danger-soft: color-mix(in srgb, var(--danger) 16%, var(--surface));
 

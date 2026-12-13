@@ -21,7 +21,7 @@ export function EntryActionsSheet({
   onDelete: () => void;
 }) {
   const actions: { label: string; icon: Icon; onClick?: () => void; neutral?: boolean }[] = [
-    { label: entry.type === 'food' ? 'Menge bearbeiten' : 'Bearbeiten', icon: PencilSimple, onClick: onEdit },
+    { label: entry.type === 'food' ? 'Menge bearbeiten' : entry.type === 'recipe' ? 'Portionen bearbeiten' : 'Bearbeiten', icon: PencilSimple, onClick: onEdit },
     { label: 'Kopieren', icon: Copy, onClick: onCopy },
     { label: 'Als Vorlage speichern', icon: Bookmark, onClick: onSaveTemplate },
     { label: 'Löschen', icon: Trash, onClick: onDelete, neutral: true },

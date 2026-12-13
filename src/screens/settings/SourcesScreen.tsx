@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Page } from '../../components/Page';
 import { ArrowSquareOut } from '../../components/icons';
+import { ML_PER_EL, ML_PER_TL, UNIT_RULES } from '../../data/units';
 
 function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -96,6 +97,30 @@ export function SourcesScreen() {
           </p>
           <p className="secondary">
             MET-Werte unverändert übernommen. <Ext href="https://pacompendium.com">pacompendium.com</Ext>
+          </p>
+        </Source>
+
+        <Source title="Rezepte: Einheiten in Gramm">
+          <p className="source__cite">
+            U.S. Department of Agriculture, Agricultural Research Service (2016): USDA National Nutrient Database for Standard
+            Reference, Release 28 (Slightly revised). Nutrient Data Laboratory.
+          </p>
+          <p className="secondary">
+            Gemeinfrei (U.S. Public Domain). Übernommen: Gewichte von Haushaltsmaßen (Esslöffel, Teelöffel, Stück). 1 EL = {ML_PER_EL} ml,
+            1 TL = {ML_PER_TL} ml; eine Prise ist als 1/16 TL geschätzt. Päckchen- und Würfelgrößen sind übliche Handelsgrößen.
+          </p>
+          <details className="source__details">
+            <summary>Einheitentabelle ansehen ({UNIT_RULES.length} Zutaten)</summary>
+            <ul className="source__list">
+              {UNIT_RULES.map((r) => (
+                <li key={r.name}>
+                  <strong>{r.name}</strong>: {r.source}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <p className="secondary">
+            Heute als „SR Legacy“ in FoodData Central: <Ext href="https://fdc.nal.usda.gov">fdc.nal.usda.gov</Ext>
           </p>
         </Source>
 

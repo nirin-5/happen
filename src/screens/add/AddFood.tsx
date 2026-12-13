@@ -6,8 +6,10 @@ import { Chip, EmptyState, Segmented, Banner } from '../../components/ui';
 import {
   Barcode,
   Bookmark,
+  BookOpenText,
   CaretLeft,
   ClockCounterClockwise,
+  CookingPot,
   Database,
   Lightning,
   MagnifyingGlass,
@@ -20,6 +22,7 @@ import { getFood, updateFoodServings, useFoodSearchIndex } from '../../db/foods'
 import { lookupBarcode } from '../../db/barcode';
 import { applyTemplate, templateKcal, useTemplates } from '../../db/templates';
 import { useDayContext } from '../../db/plan';
+import { addRecipeEntry, getRecipeWithNutrition, useRecipes, type RecipeWithNutrition } from '../../db/recipes';
 import type { DiaryEntry, Food, MealTemplate } from '../../db/types';
 import { useUi } from '../../app/UiContext';
 import { useBlsStatus } from '../../app/BlsLoader';
@@ -30,7 +33,9 @@ import { fmtInt } from '../../lib/format';
 import { collectHistory, rankFrequent, rankRecent, type HistoryItem } from '../../lib/history';
 import { MEAL_BY_ID, MEALS, type MealId } from '../../lib/meals';
 import { normalizeEan } from '../../lib/off';
-import type { SearchDoc } from '../../lib/search';
+import { normalize, type SearchDoc } from '../../lib/search';
+import { missingText } from '../../lib/calc/recipe';
+import { RecipePortionSheet } from '../recipes/RecipePortionSheet';
 import { QuantitySheet, sourceLabel } from './QuantitySheet';
 import { QuickAddSheet } from './QuickAddSheet';
 import { lookupMessage, Scanner } from './Scanner';
@@ -38,6 +43,9 @@ import { entryAmountText } from '../today/EntryRow';
 
 type Tab = 'recent' | 'frequent' | 'recipes' | 'templates';
 export type AddStart = 'search' | 'scan' | 'quick';
+
+/** Rezept-Tags, die zu einer Mahlzeit passen (Vorschläge im Reiter „Rezepte“ zuerst) */
+const MEAL_TAG: Record<MealId, string> = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snack: 'Snack' };
 
 const IN_MEAL: Record<MealId, string> = {
   breakfast: 'Zuletzt zum Frühstück',
@@ -60,11 +68,13 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
   const [quick, setQuick] = useState<{ initial?: Pick<DiaryEntry, 'label' | 'nutrients'> } | null>(() => (start === 'quick' ? {} : null));
   const viaRoute = useRef(start !== 'search');
   const [busyEan, setBusyEan] = useState<string | null>(null);
+  const [recipeSel, setRecipeSel] = useState<{ item: RecipeWithNutrition; servings?: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const index = useFoodSearchIndex();
   const usage = useUsageCounts();
   const historyEntries = useHistoryEntries(90);
   const templates = useTemplates();
+  const recipes = useRecipes();
   const ctx = useDayContext(date);
   const bls = useBlsStatus();
 
@@ -99,6 +109,17 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
     [templates, meal],
   );
 
+  const sortedRecipes = useMemo(
+    () => (recipes ? [...recipes].sort((a, b) => Number(b.recipe.tags.includes(MEAL_TAG[meal])) - Number(a.recipe.tags.includes(MEAL_TAG[meal]))) : undefined),
+    [recipes, meal],
+  );
+
+  const recipeHits = useMemo(() => {
+    const q = normalize(debounced.trim());
+    if (!q || !recipes || !FEATURES.recipes) return [];
+    return recipes.filter(({ recipe }) => normalize(recipe.name).includes(q)).slice(0, 5);
+  }, [recipes, debounced]);
+
   const ean = /^\d{8,14}$/.test(query.trim()) ? normalizeEan(query) : null;
 
   const openFood = (food: Food, preset: { grams?: number; serving?: { label: string; count: number } } = {}) => {
@@ -123,6 +144,16 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
       if (f) openFood(f, { grams: e.grams, serving: e.servingLabel && e.servings ? { label: e.servingLabel, count: e.servings } : undefined });
       else toast('Dieses Lebensmittel gibt es nicht mehr.');
     }
+    if (e.type === 'recipe' && e.refId) {
+      const r = await getRecipeWithNutrition(e.refId);
+      if (r) openRecipe(r, e.servings);
+      else toast('Dieses Rezept gibt es nicht mehr.');
+    }
+  };
+
+  const openRecipe = (item: RecipeWithNutrition, servings?: number) => {
+    inputRef.current?.blur();
+    setRecipeSel({ item, servings });
   };
 
   const finish = (m: MealId, kcal: number) => {
@@ -181,6 +212,32 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
   )
     .filter((t) => t.show)
     .map(({ value, label }) => ({ value: value as Tab, label }));
+
+  const recipeRow = (item: RecipeWithNutrition, icon: boolean) => {
+    const { recipe, nutrition } = item;
+    const missing = missingText(nutrition.missing.length);
+    return (
+      <li key={recipe.id}>
+        <button type="button" className="result" onClick={() => openRecipe(item)}>
+          {icon && (
+            <span className="result__icon" aria-hidden>
+              <CookingPot size={22} />
+            </span>
+          )}
+          <span className="result__main">
+            <span className="result__name">{recipe.name}</span>
+            <span className="result__sub">
+              {icon ? 'Rezept · ' : ''}pro Portion{missing ? ` · ${missing}` : ''}
+            </span>
+          </span>
+          <span className="result__kcal num">
+            {fmtInt(nutrition.perServing.kcal)}
+            <span className="result__unit">kcal</span>
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   const historyRows = (items: HistoryItem[], showCount: boolean) => (
     <ul className="result-list">
@@ -302,6 +359,7 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
               </button>
             </li>
           )}
+          {recipeHits.map((r) => recipeRow(r, true))}
           {results.map((d) => (
             <li key={d.id}>
               <button type="button" className="result" onClick={() => openDoc(d)}>
@@ -316,7 +374,7 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
               </button>
             </li>
           ))}
-          {index && results.length === 0 && !ean && debounced === query && (
+          {index && results.length === 0 && recipeHits.length === 0 && !ean && debounced === query && (
             <li>
               <EmptyState
                 icon={MagnifyingGlass}
@@ -368,6 +426,25 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
               lists && <EmptyState icon={Star} text="Was du öfter isst, erscheint hier – passend zur Mahlzeit und Uhrzeit." />
             ))}
 
+          {tab === 'recipes' &&
+            (sortedRecipes && sortedRecipes.length > 0 ? (
+              <ul className="result-list" aria-label="Rezepte">
+                {sortedRecipes.map((r) => recipeRow(r, false))}
+              </ul>
+            ) : (
+              sortedRecipes && (
+                <EmptyState
+                  icon={BookOpenText}
+                  text="Noch keine Rezepte. Leg eins an – Happen rechnet die Nährwerte pro Portion aus den Zutaten."
+                  action={
+                    <button type="button" className="btn btn--secondary" onClick={() => navigate('/rezepte/neu')}>
+                      Rezept anlegen
+                    </button>
+                  }
+                />
+              )
+            ))}
+
           {tab === 'templates' &&
             (sortedTemplates && sortedTemplates.length > 0 ? (
               <ul className="result-list" aria-label="Vorlagen">
@@ -415,6 +492,21 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
         }}
         onSubmit={(r) => selected && submit(selected, r.grams, r.meal, r.serving)}
       />
+      <RecipePortionSheet
+        open={!!recipeSel}
+        item={recipeSel?.item ?? null}
+        meal={meal}
+        initialServings={recipeSel?.servings}
+        macroGoals={ctx?.plan.macros}
+        onClose={() => setRecipeSel(null)}
+        onSubmit={async ({ servings, meal: m }) => {
+          if (!recipeSel) return;
+          const entry = await addRecipeEntry(recipeSel.item, servings, date, m);
+          setRecipeSel(null);
+          toast(`${recipeSel.item.recipe.name} hinzugefügt`);
+          finish(m, entry.nutrients.kcal);
+        }}
+      />
       <QuickAddSheet
         open={!!quick}
         meal={meal}
@@ -439,7 +531,7 @@ export function AddFood({ date, meal: mealParam, start = 'search' }: { date: ISO
         />
       )}
       <p className="visually-hidden" aria-live="polite">
-        {showList ? `${results.length} Treffer` : ''} {MEAL_BY_ID[meal].label}
+        {showList ? `${results.length + recipeHits.length} Treffer` : ''} {MEAL_BY_ID[meal].label}
       </p>
     </main>
   );

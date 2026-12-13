@@ -23,6 +23,9 @@ import { Progress } from './screens/progress/Progress';
 import { BodyMeasureScreen } from './screens/progress/BodyMeasureScreen';
 import { TrendSettings } from './screens/settings/TrendSettings';
 import { TemplateEditScreen, TemplatesScreen } from './screens/settings/TemplatesScreen';
+import { RecipesScreen } from './screens/recipes/RecipesScreen';
+import { RecipeDetail } from './screens/recipes/RecipeDetail';
+import { RecipeEditor } from './screens/recipes/RecipeEditor';
 import { requestPersistOnce } from './db/storage';
 import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
@@ -32,7 +35,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
@@ -71,7 +74,10 @@ function Shell() {
         <Route path="/sport/:date/:id">{(p) => <SportScreen key={p.id} date={ISO.test(p.date) ? p.date : todayISO()} id={p.id} />}</Route>
         <Route path="/sport/:date">{(p) => <SportScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/gewicht/:date">{(p) => <WeightEntryScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
-        <Route path="/rezepte">{() => <Placeholder title="Rezepte" />}</Route>
+        <Route path="/rezepte" component={RecipesScreen} />
+        <Route path="/rezepte/neu">{() => <RecipeEditor key="neu" />}</Route>
+        <Route path="/rezepte/:id/bearbeiten">{(p) => <RecipeEditor key={`edit-${p.id}`} id={p.id} />}</Route>
+        <Route path="/rezepte/:id">{(p) => <RecipeDetail key={p.id} id={p.id} />}</Route>
         <Route path="/fortschritt" component={Progress} />
         <Route path="/koerpermasse/:date">{(p) => <BodyMeasureScreen key={p.date} date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/mehr" component={More} />

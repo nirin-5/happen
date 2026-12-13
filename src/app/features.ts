@@ -9,7 +9,7 @@ export const FEATURES = {
   frequent: true,
   templates: true,
   /** Phase 6 */
-  recipes: false,
+  recipes: true,
   /** Phase 8 */
   suggestions: false,
 } as const;

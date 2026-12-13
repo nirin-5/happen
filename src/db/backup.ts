@@ -78,6 +78,12 @@ const ROW_CHECKS: Partial<Record<TableName, (r: Record<string, unknown>) => bool
   diaryEntries: (r) => isStr(r.id) && isStr(r.date) && isStr(r.meal) && isObj(r.nutrients) && isNum(r.nutrients.kcal),
   weights: (r) => isStr(r.date) && isNum(r.kg),
   activityLogs: (r) => isStr(r.id) && isStr(r.date) && isNum(r.minutes),
+  recipes: (r) =>
+    isStr(r.id) &&
+    isStr(r.name) &&
+    isNum(r.servings) &&
+    Array.isArray(r.ingredients) &&
+    r.ingredients.every((i: unknown) => isObj(i) && isStr(i.name) && isNum(i.grams)),
   mealTemplates: (r) =>
     isStr(r.id) &&
     isStr(r.name) &&

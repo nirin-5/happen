@@ -12,6 +12,8 @@ import { QuantitySheet } from '../add/QuantitySheet';
 import { QuickAddSheet } from '../add/QuickAddSheet';
 import { useDayContext } from '../../db/plan';
 import { EntryActionsSheet } from './EntryActionsSheet';
+import { RecipePortionSheet } from '../recipes/RecipePortionSheet';
+import type { RecipeWithNutrition } from '../../db/recipes';
 import { useLongPress } from '../../hooks/useLongPress';
 import { isLikelyLiquid } from '../../lib/liquids';
 
@@ -41,6 +43,7 @@ export function EntryRow({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editingQuick, setEditingQuick] = useState(false);
+  const [editingRecipe, setEditingRecipe] = useState(false);
   const [actions, setActions] = useState(false);
   const food = useFood(entry.type === 'food' ? entry.refId : undefined);
   const ctx = useDayContext(entry.date);
@@ -49,6 +52,7 @@ export function EntryRow({
     const removed = await deleteEntry(entry.id);
     setEditing(false);
     setEditingQuick(false);
+    setEditingRecipe(false);
     if (removed) toast(`„${removed.label}“ gelöscht`, { label: 'Rückgängig', onClick: () => restoreEntries([removed]) });
   };
 
@@ -83,6 +87,24 @@ export function EntryRow({
         }
       : null;
 
+  // Rezept-Einträge sind Momentaufnahmen: neue Portionen skalieren die eingetragenen Werte,
+  // spätere Änderungen am Rezept wirken sich nicht rückwirkend aus.
+  const oldServings = entry.servings && entry.servings > 0 ? entry.servings : 1;
+  const editRecipe: RecipeWithNutrition | null =
+    entry.type === 'recipe'
+      ? {
+          recipe: { id: entry.refId ?? entry.id, name: entry.label, servings: 1, ingredients: [], tags: [], source: 'manual', updatedAt: 0 },
+          nutrition: {
+            total: entry.nutrients,
+            perServing: multiplyNutrients(entry.nutrients, 1 / oldServings),
+            missing: [],
+            microsKnown: !!entry.microsKnown,
+            totalGrams: 0,
+          },
+        }
+      : null;
+  const edit = entry.type === 'food' ? () => setEditing(true) : entry.type === 'quick' ? () => setEditingQuick(true) : () => setEditingRecipe(true);
+
   return (
     <li className="entry" data-noswipe>
       <button type="button" className="entry__delete" onClick={remove} tabIndex={open ? 0 : -1} aria-hidden={!open}>
@@ -105,9 +127,7 @@ export function EntryRow({
           onClick={() => {
             if (longPress.consumed()) return;
             if (open) snap(0);
-            else if (entry.type === 'food') setEditing(true);
-            else if (entry.type === 'quick') setEditingQuick(true);
-            else setActions(true);
+            else edit();
           }}
         >
           <span className="entry__text">
@@ -165,11 +185,26 @@ export function EntryRow({
           toast('Eintrag gespeichert');
         }}
       />
+      <RecipePortionSheet
+        open={editingRecipe}
+        mode="edit"
+        item={editRecipe}
+        meal={entry.meal}
+        initialServings={oldServings}
+        macroGoals={ctx?.plan.macros}
+        onClose={() => setEditingRecipe(false)}
+        onDelete={remove}
+        onSubmit={async ({ servings, meal }) => {
+          await updateEntry(entry.id, { servings, meal, nutrients: multiplyNutrients(entry.nutrients, servings / oldServings) });
+          setEditingRecipe(false);
+          toast('Eintrag gespeichert');
+        }}
+      />
       <EntryActionsSheet
         open={actions}
         entry={entry}
         onClose={() => setActions(false)}
-        onEdit={entry.type === 'food' ? () => setEditing(true) : entry.type === 'quick' ? () => setEditingQuick(true) : undefined}
+        onEdit={edit}
         onCopy={onCopy ? () => onCopy(entry) : undefined}
         onSaveTemplate={onSaveTemplate ? () => onSaveTemplate(entry) : undefined}
         onDelete={remove}

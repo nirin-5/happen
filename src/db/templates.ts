@@ -5,7 +5,8 @@ import { addEntries, type NewEntry } from './diary';
 import type { DiaryEntry, MealTemplate, TemplateItem } from './types';
 import type { ISODate } from '../lib/date';
 import type { MealId } from '../lib/meals';
-import { scaleNutrients, sumNutrients } from '../lib/calc/nutrients';
+import { multiplyNutrients, scaleNutrients, sumNutrients } from '../lib/calc/nutrients';
+import { recipeNutrition } from '../lib/calc/recipe';
 
 export function itemFromEntry(e: DiaryEntry): TemplateItem {
   return {
@@ -56,8 +57,27 @@ export function templateKcal(t: MealTemplate): number {
 export async function applyTemplate(t: MealTemplate, date: ISODate, meal: MealId): Promise<DiaryEntry[]> {
   const ids = t.items.filter((i) => i.type === 'food' && i.refId).map((i) => i.refId!);
   const foods = new Map((await db.foods.bulkGet(ids)).filter((f) => !!f).map((f) => [f!.id, f!]));
+  const recipeIds = t.items.filter((i) => i.type === 'recipe' && i.refId).map((i) => i.refId!);
+  const recipes = (await db.recipes.bulkGet(recipeIds)).filter((r) => !!r).map((r) => r!);
+  const recipeFoodIds = recipes.flatMap((r) => r.ingredients.map((g) => g.foodId).filter((x): x is string => !!x));
+  const recipeFoods = new Map((await db.foods.bulkGet(recipeFoodIds)).filter((f) => !!f).map((f) => [f!.id, f!]));
+  const recipeById = new Map(recipes.map((r) => [r.id, r]));
   const entries: NewEntry[] = t.items.map((i) => {
     const food = i.type === 'food' && i.refId ? foods.get(i.refId) : undefined;
+    const recipe = i.type === 'recipe' && i.refId ? recipeById.get(i.refId) : undefined;
+    if (recipe) {
+      const n = recipeNutrition(recipe, recipeFoods);
+      return {
+        date,
+        meal,
+        type: 'recipe' as const,
+        refId: recipe.id,
+        servings: i.servings ?? 1,
+        label: recipe.name,
+        nutrients: multiplyNutrients(n.perServing, i.servings ?? 1),
+        microsKnown: n.microsKnown,
+      };
+    }
     return {
       date,
       meal,
