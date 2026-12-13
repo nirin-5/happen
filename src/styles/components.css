@@ -248,6 +248,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+button.banner__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
 .banner__close {
   min-width: var(--touch);
   min-height: var(--touch);
@@ -1645,7 +1653,7 @@ select.input {
   color: var(--text-2);
 }
 .stat__delta--good {
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .log-card {
@@ -2618,4 +2626,120 @@ html:has(.scanner) .toast-layer {
 }
 .suggestion .result__sub {
   white-space: normal;
+}
+
+/* ---------- Wochen-Check-in (Phase 9) ---------- */
+.checkin__label {
+  color: var(--text-2);
+  font-size: var(--fs-secondary);
+}
+.checkin__values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.checkin__old {
+  font-size: var(--fs-title);
+  color: var(--text-2);
+}
+.checkin__arrow {
+  align-self: center;
+  color: var(--text-2);
+}
+.checkin__new {
+  font-size: var(--fs-ring);
+  font-weight: var(--fw-semibold);
+  line-height: 1.05;
+}
+.checkin__unit {
+  color: var(--text-2);
+}
+.checkin__target {
+  margin-top: var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-secondary);
+}
+.checkin__target strong {
+  color: var(--text);
+}
+.checkin__pace {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--fill);
+}
+.checkin__pace svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--text-2);
+}
+
+.confetti {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.confetti__piece {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+}
+.confetti__piece--wide {
+  width: 10px;
+  height: 6px;
+}
+.plain-steps {
+  display: grid;
+  gap: var(--sp-2);
+  padding-left: 1.3em;
+  margin: 0;
+}
+.status-head__icon--accent {
+  flex: none;
+  color: var(--accent);
+}
+.week-checks {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.week-checks__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.week-checks__row svg {
+  flex: none;
+  margin-top: 2px;
+}
+.week-checks__text {
+  display: flex;
+  flex-direction: column;
+}
+.week-checks__label {
+  font-weight: var(--fw-medium);
+}
+.btn-col {
+  display: grid;
+  gap: var(--sp-1);
+}
+.history-rows .list-row__sub {
+  white-space: normal;
+}
+.week-checks__ok {
+  color: var(--success);
+}
+.week-checks__no {
+  color: var(--text-2);
 }

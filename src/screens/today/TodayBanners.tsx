@@ -1,17 +1,37 @@
 // Hinweise oben auf „Heute“ (nur bei Bedarf): BLS-Einrichtung, Backup-Erinnerung, Wochen-Check-in.
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { useBlsStatus } from '../../app/BlsLoader';
 import { Banner } from '../../components/ui';
-import { CloudArrowUp, Database, Warning } from '../../components/icons';
+import { CloudArrowUp, Database, Fire, Warning } from '../../components/icons';
 import { snoozeBackupReminder, useBackupReminder, daysSince } from '../../db/backup';
-import type { ISODate } from '../../lib/date';
+import { useCheckIn } from '../../db/adaptive';
+import { todayISO, type ISODate } from '../../lib/date';
 import { fmtInt } from '../../lib/format';
+import { CheckInSheet } from '../checkin/CheckInSheet';
 
-export function TodayBanners({ date: _date }: { date: ISODate }) {
+export function TodayBanners({ date }: { date: ISODate }) {
   const bls = useBlsStatus();
   const backup = useBackupReminder();
+  const today = todayISO();
+  const checkIn = useCheckIn(today);
+  const [checkInOpen, setCheckInOpen] = useState(false);
   return (
     <>
+      {checkIn && (checkIn.due || checkInOpen) && (
+        <>
+          {date === today && checkIn.due && (
+            <Banner tone="accent" icon={Fire}>
+              <strong className="banner__title">Dein Wochen-Check-in ist da</strong>
+              <span className="banner__text">Sieh dir an, was deine Einträge über deinen Verbrauch verraten.</span>
+              <button type="button" className="banner__link" onClick={() => setCheckInOpen(true)}>
+                Ansehen
+              </button>
+            </Banner>
+          )}
+          <CheckInSheet checkIn={checkIn} open={checkInOpen} onClose={() => setCheckInOpen(false)} />
+        </>
+      )}
       {bls.state === 'loading' && (
         <Banner tone="info" icon={Database}>
           Lebensmitteldatenbank wird eingerichtet … {Math.round(bls.progress * 100)} %

@@ -79,6 +79,8 @@
   --danger: #e24b4a;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
   --success: var(--ring-ok);
+  /* Grün als Textfarbe (≥ 4,5:1 auf Fläche und Hintergrund) */
+  --success-ink: #3b6d11;
 
   /* Schatten nur hell, sehr dezent */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
@@ -181,6 +183,7 @@
     --warning: #fac775;
     --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
     --warning-ink: var(--warning);
+    --success-ink: var(--ring-ok);
     --danger: #f09595;
     --danger-soft: color-mix(in srgb, var(--danger) 16%, var(--surface));
 

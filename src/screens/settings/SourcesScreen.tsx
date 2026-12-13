@@ -42,6 +42,14 @@ const METHODS: { topic: string; refs: string[] }[] = [
     ],
   },
   {
+    topic: 'Lernender Verbrauch',
+    refs: [
+      'Eigene Umsetzung: Energiebilanz aus protokollierter Zufuhr und Gewichtstrend (7.700 kcal/kg), Fenster 2–4 Wochen, gedämpft (30 %, höchstens ±150 kcal pro Woche). Erste Woche nach Diätbeginn und Wochen mit mehr als 3 fehlenden Tagen ausgelassen; ein Tag gilt ab 50 % des Tagesziels als vollständig (Annahme).',
+      'Hall KD, Sacks GM, Chandramohan D et al. (2011): Quantification of the effect of energy imbalance on bodyweight. Lancet 378:826–837',
+      'Thomas DM, Martin CK, Lettieri S et al. (2013): Can a weight loss of one pound a week be achieved with a 3500-kcal deficit? Commentary on a commonly accepted rule. Int J Obes 37:1611–1613',
+    ],
+  },
+  {
     topic: 'Protein',
     refs: ['Jäger R et al. (2017): International Society of Sports Nutrition Position Stand: protein and exercise. J Int Soc Sports Nutr 14:20'],
   },

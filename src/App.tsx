@@ -27,6 +27,7 @@ import { RecipesScreen } from './screens/recipes/RecipesScreen';
 import { MacroSettings } from './screens/settings/MacroSettings';
 import { MealSplitSettings } from './screens/settings/MealSplitSettings';
 import { MicroSettings } from './screens/settings/MicroSettings';
+import { AdaptiveSettings } from './screens/settings/AdaptiveSettings';
 import { ExclusionsScreen } from './screens/settings/ExclusionsScreen';
 import { SuggestScreen } from './screens/suggest/SuggestScreen';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
@@ -95,6 +96,7 @@ function Shell() {
         <Route path="/mehr/makros" component={MacroSettings} />
         <Route path="/mehr/mahlzeiten" component={MealSplitSettings} />
         <Route path="/mehr/mikros" component={MicroSettings} />
+        <Route path="/mehr/verbrauch" component={AdaptiveSettings} />
         <Route path="/mehr/ausschluss" component={ExclusionsScreen} />
         <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/vorlagen" component={TemplatesScreen} />

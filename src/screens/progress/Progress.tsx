@@ -12,7 +12,8 @@ import { TooltipRow } from '../../components/charts/ChartShell';
 import { useProgress, type ProgressData } from '../../db/progress';
 import { bucketize, macroShare, RANGES, roundShares, weekLog, type Bucket, type RangeKey } from '../../lib/calc/progress';
 import { trendChange, trendOn } from '../../lib/calc/trend';
-import { dateRange, fmtDate, fmtDateShort, todayISO, weekdayName, type ISODate } from '../../lib/date';
+import { paceWeeks, trendPace } from '../../lib/calc/adaptive';
+import { addDays, dateRange, fmtDate, fmtDateShort, startOfWeek, todayISO, weekdayName, type ISODate } from '../../lib/date';
 import { fmtCount, fmtDec1, fmtInt, fmtSignedDec1 } from '../../lib/format';
 import { BodyCard } from './BodyCard';
 import { MicroSection } from './MicroSection';
@@ -91,6 +92,8 @@ function WeightSection({ data, range, today }: { data: ProgressData; range: Rang
   const good = change != null && Math.abs(change) >= 0.05 && (losing ? change < 0 : change > 0);
   const inRange = weights.filter((w) => w.date >= data.start && w.date <= data.end);
   const toGoal = current != null ? current - profile.goalWeightKg : null;
+  // Tempo jede Woche neu (bis zum letzten Sonntag), keine Prognoselinie (4.6.8)
+  const weeks = current != null ? paceWeeks(current, profile.goalWeightKg, trendPace(trend, addDays(startOfWeek(today), -1))) : null;
 
   return (
     <section className="card stack" aria-labelledby="w-title">
@@ -119,6 +122,7 @@ function WeightSection({ data, range, today }: { data: ProgressData; range: Rang
           {toGoal != null && Math.abs(toGoal) >= 0.1 && (
             <p className="muted secondary num">
               {losing ? `noch ${fmtDec1(toGoal)} kg bis zum Ziel (${fmtDec1(profile.goalWeightKg)} kg)` : `Ziel ${fmtDec1(profile.goalWeightKg)} kg`}
+              {weeks != null && weeks > 0 && ` · bei aktuellem Tempo etwa ${fmtInt(weeks)} ${weeks === 1 ? 'Woche' : 'Wochen'}`}
             </p>
           )}
           <WeightChart
