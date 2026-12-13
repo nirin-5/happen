@@ -17,6 +17,8 @@ import { CustomFoods } from './screens/CustomFoods';
 import { BackupScreen } from './screens/settings/BackupScreen';
 import { StorageScreen } from './screens/settings/StorageScreen';
 import { SourcesScreen } from './screens/settings/SourcesScreen';
+import { SportSettings } from './screens/settings/SportSettings';
+import { SportScreen } from './screens/sport/SportScreen';
 import { requestPersistOnce } from './db/storage';
 import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
@@ -26,7 +28,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
@@ -53,12 +55,15 @@ function Shell() {
         </Route>
         <Route path="/lebensmittel/neu/:name?">{(p) => <FoodForm prefillName={p.name ? decodeURIComponent(p.name) : ''} />}</Route>
         <Route path="/lebensmittel/:id">{(p) => <FoodForm key={p.id} id={decodeURIComponent(p.id)} />}</Route>
+        <Route path="/sport/:date/:id">{(p) => <SportScreen key={p.id} date={ISO.test(p.date) ? p.date : todayISO()} id={p.id} />}</Route>
+        <Route path="/sport/:date">{(p) => <SportScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/gewicht/:date">{(p) => <WeightEntryScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/rezepte">{() => <Placeholder title="Rezepte" />}</Route>
         <Route path="/fortschritt">{() => <Placeholder title="Fortschritt" />}</Route>
         <Route path="/mehr" component={More} />
         <Route path="/mehr/profil" component={ProfileSettings} />
         <Route path="/mehr/lebensmittel" component={CustomFoods} />
+        <Route path="/mehr/sport" component={SportSettings} />
         <Route path="/mehr/backup" component={BackupScreen} />
         <Route path="/mehr/speicher" component={StorageScreen} />
         <Route path="/mehr/quellen" component={SourcesScreen} />

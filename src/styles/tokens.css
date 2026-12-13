@@ -13,6 +13,8 @@
   --accent-soft: #faece7;
   /* Akzent als Textfarbe (auch kleine Schrift auf --accent-soft ≥ 4,5:1) */
   --accent-ink: #ae3f19;
+  /* Aktion im invertierten Toast (dunkle Fläche im hellen Modus) */
+  --toast-action: #f0997b;
 
   /* Kalorienring */
   --ring-ok: #639922;
@@ -126,6 +128,7 @@
     --on-accent: #4a1b0c;
     --accent-soft: #4a1b0c;
     --accent-ink: var(--accent-strong);
+    --toast-action: #ae3f19;
 
     --ring-ok: #97c459;
     --ring-over: #ed93b1;

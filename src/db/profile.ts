@@ -29,15 +29,17 @@ export async function getLatestWeight(onOrBefore: ISODate): Promise<WeightEntry 
   return db.weights.where('date').belowOrEqual(onOrBefore).last();
 }
 
-/** Aktuelles Gewicht am Tag: letzter Eintrag bis dahin, sonst Profilgewicht */
+/** Aktuelles Gewicht am Tag: letzter Eintrag bis dahin, sonst erster Eintrag, sonst Profilgewicht */
+export async function getWeightOn(date: ISODate): Promise<number | undefined> {
+  const w = await getLatestWeight(date);
+  if (w) return w.kg;
+  const first = await db.weights.orderBy('date').first();
+  if (first) return first.kg;
+  return (await getProfile())?.weightKg;
+}
+
 export function useWeightOn(date: ISODate): number | undefined {
-  return useLiveQuery(async () => {
-    const w = await getLatestWeight(date);
-    if (w) return w.kg;
-    const first = await db.weights.orderBy('date').first();
-    if (first) return first.kg;
-    return (await getProfile())?.weightKg;
-  }, [date]);
+  return useLiveQuery(() => getWeightOn(date), [date]);
 }
 
 export function useWeights(start: ISODate, end: ISODate): WeightEntry[] | undefined {

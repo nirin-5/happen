@@ -55,3 +55,8 @@ export function toInputValue(n: number | null | undefined, digits = 1): string {
 export function fmtCount(n: number, one: string, many: string): string {
   return `${fmtInt(n)} ${n === 1 ? one : many}`;
 }
+
+/** MET-Wert wie im Compendium mit einer Nachkommastelle: „7,0“ */
+export function fmtMet(met: number): string {
+  return met.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}

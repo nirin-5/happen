@@ -2,7 +2,7 @@
 // damit die App nie auf halbfertige Bildschirme verlinkt.
 export const FEATURES = {
   /** Phase 3 */
-  sport: false,
+  sport: true,
   /** Phase 5 */
   scan: false,
   quickAdd: false,
