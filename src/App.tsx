@@ -1,30 +1,60 @@
-import { Route, Router, Switch } from 'wouter';
+import { useEffect } from 'react';
+import { Route, Router, Switch, useLocation } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { TabBar } from './components/TabBar';
-import { BottomSheet } from './components/BottomSheet';
 import { UiProvider, useUi } from './app/UiContext';
 import { UpdatePrompt } from './app/UpdatePrompt';
+import { QuickMenu } from './app/QuickMenu';
+import { BlsLoader } from './app/BlsLoader';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
-import { TodayPreview } from './screens/TodayPreview';
+import { Today } from './screens/Today';
+import { Welcome } from './screens/Welcome';
+import { AddFood } from './screens/add/AddFood';
+import { FoodForm } from './screens/FoodForm';
+import { More } from './screens/More';
+import { ProfileSettings } from './screens/ProfileSettings';
+import { CustomFoods } from './screens/CustomFoods';
+import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
+import { isMealId } from './lib/meals';
+import { todayISO } from './lib/date';
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
+  const [location] = useLocation();
   useKeyboardInset();
+  const fullscreen = FULLSCREEN.some((r) => r.test(location));
+  // neue Seite beginnt oben
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
   return (
     <div className="app">
       <UpdatePrompt />
       <Switch>
-        <Route path="/" component={TodayPreview} />
+        <Route path="/" component={() => <Today />} />
+        <Route path="/tag/:date">{(p) => (ISO.test(p.date) ? <Today key={p.date} date={p.date} /> : <Today />)}</Route>
+        <Route path="/willkommen" component={Welcome} />
+        <Route path="/hinzufuegen/:date/:meal">
+          {(p) => <AddFood date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+        </Route>
+        <Route path="/lebensmittel/neu/:name?">{(p) => <FoodForm prefillName={p.name ? decodeURIComponent(p.name) : ''} />}</Route>
+        <Route path="/lebensmittel/:id">{(p) => <FoodForm key={p.id} id={decodeURIComponent(p.id)} />}</Route>
+        <Route path="/gewicht/:date">{(p) => <WeightEntryScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/rezepte">{() => <Placeholder title="Rezepte" />}</Route>
         <Route path="/fortschritt">{() => <Placeholder title="Fortschritt" />}</Route>
-        <Route path="/mehr">{() => <Placeholder title="Mehr" />}</Route>
+        <Route path="/mehr" component={More} />
+        <Route path="/mehr/profil" component={ProfileSettings} />
+        <Route path="/mehr/lebensmittel" component={CustomFoods} />
         <Route>{() => <Placeholder title="Nicht gefunden" />}</Route>
       </Switch>
-      <TabBar onPlus={() => setQuickMenuOpen(true)} plusOpen={quickMenuOpen} />
-      <BottomSheet open={quickMenuOpen} onClose={() => setQuickMenuOpen(false)} title="Eintragen">
-        <p className="muted">Schnellmenü: Lebensmittel · Scannen · Quick-Add · Sport · Gewicht</p>
-      </BottomSheet>
+      {!fullscreen && <TabBar onPlus={() => setQuickMenuOpen(true)} plusOpen={quickMenuOpen} />}
+      <QuickMenu />
     </div>
   );
 }
@@ -33,7 +63,9 @@ export function App() {
   return (
     <Router hook={useHashLocation}>
       <UiProvider>
-        <Shell />
+        <BlsLoader>
+          <Shell />
+        </BlsLoader>
       </UiProvider>
     </Router>
   );

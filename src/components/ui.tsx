@@ -121,7 +121,7 @@ export function Banner({
 export function EmptyState({
   icon,
   circleVar = '--accent-soft',
-  iconVar = '--accent-strong',
+  iconVar = '--accent-ink',
   title,
   text,
   action,

@@ -64,3 +64,5 @@ export { PersonSimpleRun } from '@phosphor-icons/react/dist/csr/PersonSimpleRun'
 export { PersonSimpleWalk } from '@phosphor-icons/react/dist/csr/PersonSimpleWalk';
 export { PersonSimpleSwim } from '@phosphor-icons/react/dist/csr/PersonSimpleSwim';
 export { Timer } from '@phosphor-icons/react/dist/csr/Timer';
+export { ShieldCheck } from '@phosphor-icons/react/dist/csr/ShieldCheck';
+export { ArrowSquareOut } from '@phosphor-icons/react/dist/csr/ArrowSquareOut';
