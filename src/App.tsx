@@ -19,6 +19,9 @@ import { StorageScreen } from './screens/settings/StorageScreen';
 import { SourcesScreen } from './screens/settings/SourcesScreen';
 import { SportSettings } from './screens/settings/SportSettings';
 import { SportScreen } from './screens/sport/SportScreen';
+import { Progress } from './screens/progress/Progress';
+import { BodyMeasureScreen } from './screens/progress/BodyMeasureScreen';
+import { TrendSettings } from './screens/settings/TrendSettings';
 import { requestPersistOnce } from './db/storage';
 import { WeightEntryScreen } from './screens/WeightEntryScreen';
 import { Placeholder } from './screens/Placeholder';
@@ -28,7 +31,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
@@ -59,11 +62,13 @@ function Shell() {
         <Route path="/sport/:date">{(p) => <SportScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/gewicht/:date">{(p) => <WeightEntryScreen date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/rezepte">{() => <Placeholder title="Rezepte" />}</Route>
-        <Route path="/fortschritt">{() => <Placeholder title="Fortschritt" />}</Route>
+        <Route path="/fortschritt" component={Progress} />
+        <Route path="/koerpermasse/:date">{(p) => <BodyMeasureScreen key={p.date} date={ISO.test(p.date) ? p.date : todayISO()} />}</Route>
         <Route path="/mehr" component={More} />
         <Route path="/mehr/profil" component={ProfileSettings} />
         <Route path="/mehr/lebensmittel" component={CustomFoods} />
         <Route path="/mehr/sport" component={SportSettings} />
+        <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/backup" component={BackupScreen} />
         <Route path="/mehr/speicher" component={StorageScreen} />
         <Route path="/mehr/quellen" component={SourcesScreen} />

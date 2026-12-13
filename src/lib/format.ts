@@ -60,3 +60,11 @@ export function fmtCount(n: number, one: string, many: string): string {
 export function fmtMet(met: number): string {
   return met.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+
+/** „+0,4“ / „−1,2“ / „±0“ mit echtem Minuszeichen */
+export function fmtSignedDec1(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  if (r > 0) return `+${fmtDec1(r)}`;
+  if (r < 0) return `−${fmtDec1(-r)}`;
+  return '±0';
+}

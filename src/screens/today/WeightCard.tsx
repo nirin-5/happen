@@ -5,7 +5,8 @@ import { NumberField } from '../../components/fields';
 import { Scales } from '../../components/icons';
 import { setWeight, useWeightEntry, useWeightOn } from '../../db/profile';
 import { addDays, type ISODate } from '../../lib/date';
-import { fmtDec1 } from '../../lib/format';
+import { fmtDec1, fmtSignedDec1 } from '../../lib/format';
+import { useTrendSummary } from '../../db/progress';
 import { useUi } from '../../app/UiContext';
 
 export function WeightCard({ date }: { date: ISODate }) {
@@ -14,6 +15,11 @@ export function WeightCard({ date }: { date: ISODate }) {
   const [value, setValue] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const { toast } = useUi();
+  const trend = useTrendSummary(date);
+  const trendText =
+    trend != null
+      ? `Trend ${fmtDec1(trend.trend)} kg${trend.change != null ? ` · ${fmtSignedDec1(trend.change)} kg zur Vorwoche` : ''}`
+      : null;
 
   useEffect(() => {
     setValue(entry?.kg ?? last ?? null);
@@ -32,7 +38,10 @@ export function WeightCard({ date }: { date: ISODate }) {
       <div className="mini-card__main">
         <span className="mini-card__title">Gewicht</span>
         {entry && !editing ? (
-          <span className="mini-card__sub num">{fmtDec1(entry.kg)} kg eingetragen</span>
+          <>
+            <span className="mini-card__sub num">{fmtDec1(entry.kg)} kg eingetragen</span>
+            {trendText && <span className="mini-card__sub num">{trendText}</span>}
+          </>
         ) : (
           <span className="mini-card__sub">Am besten morgens, vor dem Frühstück</span>
         )}
