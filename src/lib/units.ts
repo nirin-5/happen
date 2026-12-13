@@ -2,6 +2,7 @@
 // sonst die Einheitentabelle (src/data/units.ts).
 import { ML_PER_EL, ML_PER_TL, PRISE_TL, UNIT_RULES, US_TBSP_ML, type Unit, type UnitRule } from '../data/units';
 import type { Food } from '../db/types';
+import { nameHead } from './foodName';
 
 export type GramBasis = 'exact' | 'food' | 'table' | 'estimate';
 
@@ -15,7 +16,7 @@ export interface GramResult {
 const PIECE_UNITS: Unit[] = ['Stück', 'Scheibe', 'Zehe', 'Würfel', 'Dose', 'Packung', 'Becher'];
 
 export function findUnitRule(name: string): UnitRule | undefined {
-  const n = name.toLowerCase();
+  const n = nameHead(name);
   return UNIT_RULES.find((r) => r.match.test(n));
 }
 

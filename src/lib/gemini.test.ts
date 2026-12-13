@@ -9,8 +9,8 @@ import {
   pickTextModels,
   RECIPE_SCHEMA,
 } from './gemini';
-import { ingredientPhrase, ingredientQuery, ingredientSearchText, pickIngredientDoc } from './ingredientMatch';
-import { makeDoc } from './search';
+import { ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
+import { makeDoc, rankDocs } from './search';
 
 describe('Gemini: Prompt und Schema', () => {
   it('enthält Mahlzeit, Rest pro Portion, Ausschlussliste und Wünsche', () => {
@@ -112,15 +112,19 @@ describe('Gemini: Fehler', () => {
 });
 
 describe('Zutaten zuordnen', () => {
+  // Namen wie im BLS 4.0
   const docs = [
-    makeDoc({ id: 'bls:V418200', name: 'Hähnchenbrust, gebraten', source: 'bls', kcal: 143 }),
-    makeDoc({ id: 'bls:V418100', name: 'Hähnchenbrust, roh', source: 'bls', kcal: 102 }),
+    makeDoc({ id: 'bls:V418200', name: 'Hähnchen Brustfilet, gebraten ohne Fett (Pfanne)', source: 'bls', kcal: 143 }),
+    makeDoc({ id: 'bls:V418100', name: 'Hähnchen Brustfilet, roh', source: 'bls', kcal: 102 }),
     makeDoc({ id: 'off:1', name: 'Hähnchenbrust Filet', brand: 'Marke', source: 'off', kcal: 105 }),
-    makeDoc({ id: 'bls:G210100', name: 'Zwiebel, roh', source: 'bls', kcal: 28 }),
+    makeDoc({ id: 'bls:G210100', name: 'Speisezwiebel roh', source: 'bls', kcal: 28 }),
   ];
 
   it('Suchbegriff ohne Zusätze, Phrase fürs Gedächtnis', () => {
     expect(ingredientQuery('Zwiebel (rot), fein gewürfelt')).toBe('zwiebel');
+    expect(ingredientQueries('Tomaten, passiert')).toEqual(['tomaten passiert', 'tomaten']);
+    expect(ingredientQueries('Dill, frisch')).toEqual(['dill']);
+    expect(ingredientQueries('Rote Zwiebel')).toEqual(['rote zwiebel', 'zwiebel', 'rote']);
     expect(ingredientPhrase('Frische Petersilie')).toBe('petersilie');
     expect(ingredientSearchText('Dill, frisch')).toBe('Dill');
     expect(ingredientSearchText('Paprika (rot)')).toBe('Paprika');
@@ -129,6 +133,46 @@ describe('Zutaten zuordnen', () => {
   it('bevorzugt rohe BLS-Lebensmittel, außer die Zutat ist gegart', () => {
     expect(pickIngredientDoc('Hähnchenbrustfilet', docs.slice(0, 3))?.id).toBe('bls:V418100');
     expect(pickIngredientDoc('Hähnchenbrust, gebraten', docs.slice(0, 3))?.id).toBe('bls:V418200');
+    expect(pickIngredientDoc('Zwiebel', docs)?.id).toBe('bls:G210100');
     expect(pickIngredientDoc('Zwiebel', [])).toBeNull();
+  });
+
+  it('kein Vorschlag, wenn das Wort nur als Wortteil vorkommt', () => {
+    const dill = [makeDoc({ id: 'bls:T1', name: 'Krabben in Dillcreme, Präserve', source: 'bls', kcal: 309 })];
+    expect(pickIngredientDoc('Dill, frisch', dill)).toBeNull();
+  });
+
+  it('jedes Wort muss passen, Gerichte nur notfalls', () => {
+    const all = [
+      makeDoc({ id: 'bls:Y1', name: 'Spanisch Fricco (Kartoffel-Eintopf mit Schweinefleisch, Naturjoghurt und saurer Sahne)', source: 'bls', kcal: 173 }),
+      makeDoc({ id: 'bls:M1', name: 'Joghurt mild, mind. 3,5 % Fett', source: 'bls', kcal: 67 }),
+      makeDoc({ id: 'bls:G1', name: 'Rote Bete roh', source: 'bls', kcal: 41 }),
+      makeDoc({ id: 'bls:G2', name: 'Speisezwiebel roh', source: 'bls', kcal: 34 }),
+    ];
+    const search = (q: string) => rankDocs(all, q);
+    expect(matchIngredient('Joghurt, natur', search)?.id).toBe('bls:M1');
+    expect(matchIngredient('Rote Zwiebel', search)?.id).toBe('bls:G2');
+  });
+
+  it('allgemeine Wörter meinen das Übliche: Sahne ist Schlagsahne', () => {
+    const all = [
+      makeDoc({ id: 'bls:M1', name: 'Sauerrahm/Saure Sahne, mind. 10 % Fett', source: 'bls', kcal: 119 }),
+      makeDoc({ id: 'bls:M2', name: 'Schlagsahne mind. 30 % Fett', source: 'bls', kcal: 308 }),
+      makeDoc({ id: 'bls:M3', name: 'Butter gesalzen', source: 'bls', kcal: 732 }),
+      makeDoc({ id: 'bls:M4', name: 'Butter mild gesäuert', source: 'bls', kcal: 747 }),
+    ];
+    expect(matchIngredient('Butter', (q) => rankDocs(all, q))?.id).toBe('bls:M4');
+    expect(matchIngredient('Sahne', (q) => rankDocs(all, q))?.id).toBe('bls:M2');
+    expect(matchIngredient('saure Sahne', (q) => rankDocs(all, q))?.id).toBe('bls:M1');
+  });
+
+  it('versucht erst den genauen Begriff, dann das Kernwort', () => {
+    const all = [
+      makeDoc({ id: 'bls:G1', name: 'Tomate roh', source: 'bls', kcal: 22 }),
+      makeDoc({ id: 'bls:G2', name: 'Tomaten passiert/Tomatenpüree', source: 'bls', kcal: 29 }),
+    ];
+    const search = (q: string) => rankDocs(all, q);
+    expect(matchIngredient('Tomaten, passiert', search)?.id).toBe('bls:G2');
+    expect(matchIngredient('Tomaten, gewürfelt', search)?.id).toBe('bls:G1');
   });
 });

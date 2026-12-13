@@ -8,7 +8,7 @@ import { getFood, getFoodSearch, getFoodsByIds } from './foods';
 import { saveRecipe } from './recipes';
 import type { DiaryEntry, Food, Recipe, RecipeIngredient } from './types';
 import type { RecipeIdea } from '../lib/gemini';
-import { ingredientPhrase, ingredientQuery, pickIngredientDoc } from '../lib/ingredientMatch';
+import { ingredientPhrase, matchIngredient } from '../lib/ingredientMatch';
 import { gramsFor, type GramBasis } from '../lib/units';
 import { recipeNutrition, type RecipeNutrition } from '../lib/calc/recipe';
 import { multiplyNutrients } from '../lib/calc/nutrients';
@@ -101,7 +101,7 @@ export async function resolveIdea(idea: RecipeIdea): Promise<MappedIngredient[]>
       out.push(withGrams(ing.name, ing.amount, ing.unit, memFood, 'memory'));
       continue;
     }
-    const doc = pickIngredientDoc(ing.name, search.search(ingredientQuery(ing.name), { limit: 10 }));
+    const doc = matchIngredient(ing.name, (q) => search.search(q, { limit: 10 }));
     const food = doc ? ((await getFood(doc.id)) ?? null) : null;
     out.push(withGrams(ing.name, ing.amount, ing.unit, food, 'search'));
   }

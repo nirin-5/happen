@@ -24,6 +24,23 @@ describe('Einheitentabelle', () => {
     expect(findUnitRule('Vollmilchschokolade')).toBeUndefined();
   });
 
+  it('BLS-Namen: der Kern zählt, nicht die Zusätze', () => {
+    expect(findUnitRule('Hafer Flocken')?.name).toBe('Haferflocken');
+    expect(findUnitRule('Zucker braun (Kandisfarin/Rohzucker)')?.name).toBe('Brauner Zucker');
+    expect(findUnitRule('Backhefe getrocknet (Trockenbackhefe)')?.name).toBe('Trockenhefe');
+    expect(findUnitRule('Linse rot reif')?.name).toBe('Linsen, roh');
+    expect(findUnitRule('Hühnerei Eiklar, roh')?.name).toBe('Eiweiß');
+    expect(findUnitRule('Butter mild gesäuert')?.name).toBe('Butter');
+    expect(findUnitRule('Milch entrahmt, frisch, höchstens 0,1 % Fett')?.name).toBe('Milch');
+    expect(findUnitRule('Weiße Rüben gedünstet (mit Fett und Salz)')).toBeUndefined();
+    expect(findUnitRule('Eistee mit Zitronen-/Pfirsichgeschmack, gesüßt')).toBeUndefined();
+    expect(findUnitRule('Pfirsich gezuckert, Konserve, abgetropft')).toBeUndefined();
+    expect(findUnitRule('Hefeweizen/Weizenbier, naturtrüb')).toBeUndefined();
+    expect(findUnitRule('Honigmelone roh')).toBeUndefined();
+    expect(findUnitRule('Buttermilch')?.name).toBe('Milch');
+    expect(findUnitRule('Gurke gesäuert (Gewürzgurke) abgetropft')).toBeUndefined();
+  });
+
   it('Stückgewichte aus dem Lebensmittel haben Vorrang vor der Tabelle', () => {
     expect(gramsFor(2, 'Stück', f('Hühnerei'))?.grams).toBe(100);
     expect(gramsFor(1, 'Becher', f('Skyr', false, [{ label: 'Becher', grams: 150 }]))).toEqual({ grams: 150, basis: 'food', note: 'Portion des Lebensmittels' });
