@@ -25,9 +25,10 @@ import { useUi } from '../../app/UiContext';
 import { dayPath } from '../../app/routes';
 import {
   DEFAULT_GEMINI_MODEL,
-  GeminiError,
+  errorDetail,
   geminiErrorText,
   requestRecipe,
+  toGeminiError,
   WISHES,
   type GeminiErrorKind,
   type RecipeIdea,
@@ -69,7 +70,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [note, setNote] = useState('');
   const [phase, setPhase] = useState<Phase>('form');
-  const [error, setError] = useState<GeminiErrorKind | null>(null);
+  const [error, setError] = useState<{ kind: GeminiErrorKind; detail: string } | null>(null);
   const [idea, setIdea] = useState<RecipeIdea | null>(null);
   const [mapped, setMapped] = useState<MappedIngredient[]>([]);
   const [editing, setEditing] = useState<number | null>(null);
@@ -114,7 +115,8 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
         setPhase('form');
         return;
       }
-      setError(e instanceof GeminiError ? e.kind : 'unknown');
+      const ge = toGeminiError(e);
+      setError({ kind: ge.kind, detail: ge.detail || errorDetail(e) });
       setPhase('error');
     }
   };
@@ -306,7 +308,7 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
         <Card className="idea-loading" aria-live="polite">
           <SpinnerGap size={36} className="spinner idea-loading__icon" aria-hidden />
           <p className="idea-loading__text">Gemini sucht ein passendes Rezept …</p>
-          <p className="muted small">Danach ordnet Happen die Zutaten Lebensmitteln zu.</p>
+          <p className="muted small">Das kann etwas dauern – lass Happen so lange geöffnet. Danach ordnet Happen die Zutaten Lebensmitteln zu.</p>
           <Button variant="secondary" onClick={cancel}>
             Abbrechen
           </Button>
@@ -319,9 +321,9 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
             </Banner>
           )}
           {phase === 'error' && error && (
-            <Banner tone={error === 'quota' ? 'warning' : 'danger'} icon={Warning}>
-              {geminiErrorText(error, model)}
-              {(error === 'key' || error === 'model') && (
+            <Banner tone={error.kind === 'quota' ? 'warning' : 'danger'} icon={Warning}>
+              {geminiErrorText(error.kind, model)}
+              {(error.kind === 'key' || error.kind === 'model' || error.kind === 'timeout') && (
                 <>
                   {' '}
                   <Link href="/mehr/gemini" className="banner__link">
@@ -329,6 +331,15 @@ export function RecipeIdeaScreen({ date, meal: mealParam }: { date?: ISODate; me
                   </Link>
                 </>
               )}
+              {error.kind === 'reload' && (
+                <>
+                  {' '}
+                  <button type="button" className="banner__link" onClick={() => window.location.reload()}>
+                    Neu laden
+                  </button>
+                </>
+              )}
+              {error.detail && <span className="banner__detail">Details: {error.detail}</span>}
             </Banner>
           )}
           <Card className="stack">

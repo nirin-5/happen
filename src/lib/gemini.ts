@@ -159,30 +159,83 @@ export function parseRecipeIdea(text: string | undefined): RecipeIdea {
 
 // ---------- Fehler ----------
 
-export type GeminiErrorKind = 'key' | 'model' | 'quota' | 'overloaded' | 'offline' | 'invalid' | 'blocked' | 'unknown';
+export type GeminiErrorKind =
+  | 'key'
+  | 'model'
+  | 'quota'
+  | 'overloaded'
+  | 'offline'
+  | 'network'
+  | 'timeout'
+  | 'reload'
+  | 'invalid'
+  | 'blocked'
+  | 'unknown';
 
 export class GeminiError extends Error {
   constructor(
     public kind: GeminiErrorKind,
     public status?: number,
+    /** technische Kurzbeschreibung für die Anzeige („TypeError: Load failed“) */
+    public detail?: string,
   ) {
     super(kind);
     this.name = 'GeminiError';
   }
 }
 
+const statusOf = (e: unknown) => (typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : undefined);
+
+/** Technische Kurzbeschreibung eines Fehlers – ohne API-Schlüssel */
+export function errorDetail(e: unknown): string {
+  if (e instanceof GeminiError) return e.detail ?? '';
+  const name = String((e as { name?: unknown })?.name ?? '');
+  const status = statusOf(e);
+  let msg = String((e as { message?: unknown })?.message ?? e);
+  // Google liefert JSON: {"error":{"code":400,"message":"…","status":"INVALID_ARGUMENT"}}
+  const json = msg.indexOf('{');
+  if (json >= 0) {
+    try {
+      const err = (JSON.parse(msg.slice(json)) as { error?: { message?: string; status?: string } }).error;
+      if (err?.message) msg = [err.status, err.message].filter(Boolean).join(': ');
+    } catch {
+      // kein JSON – Meldung so lassen
+    }
+  }
+  return [name && name !== 'Error' ? name : '', status ? `HTTP ${status}` : '', msg]
+    .filter(Boolean)
+    .join(': ')
+    .replace(/AIza[0-9A-Za-z_-]+/g, 'AIza…')
+    .replace(/[?&]key=[^&\s]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
+// Meldungen der Browser: Safari „Load failed“, Chrome „Failed to fetch“, Firefox „NetworkError …“
+const NETWORK = /load failed|failed to fetch|networkerror|network connection was lost|internet connection appears to be offline|network request failed|could not connect|err_[a-z_]+/;
+// Programmteil (Gemini-Bibliothek) nicht ladbar – meist direkt nach einem Update
+const CHUNK = /importing a module script failed|dynamically imported module|loading chunk|module script/;
+const TIMEOUT = /timed out|zeitüberschreitung/;
+
 /** HTTP-Status und Meldung des SDK in eine Fehlerart übersetzen */
 export function classifyError(e: unknown): GeminiErrorKind {
   if (e instanceof GeminiError) return e.kind;
   if (e instanceof DOMException && e.name === 'AbortError') return 'unknown';
-  const status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : undefined;
+  const status = statusOf(e);
   const msg = String((e as { message?: unknown })?.message ?? e).toLowerCase();
   if (status === 429 || msg.includes('resource_exhausted') || msg.includes('quota')) return 'quota';
   if (status === 401 || status === 403 || msg.includes('api key') || msg.includes('api_key')) return 'key';
   if (status === 404) return 'model';
   if (status === 500 || status === 503 || status === 504 || msg.includes('overloaded') || msg.includes('unavailable')) return 'overloaded';
-  if (e instanceof TypeError || msg.includes('failed to fetch') || msg.includes('network')) return 'offline';
+  if (CHUNK.test(msg)) return 'reload';
+  if (TIMEOUT.test(msg)) return 'timeout';
+  if (NETWORK.test(msg)) return typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'network';
   return 'unknown';
+}
+
+export function toGeminiError(e: unknown): GeminiError {
+  return e instanceof GeminiError ? e : new GeminiError(classifyError(e), statusOf(e), errorDetail(e));
 }
 
 export function geminiErrorText(kind: GeminiErrorKind, model: string): string {
@@ -196,7 +249,13 @@ export function geminiErrorText(kind: GeminiErrorKind, model: string): string {
     case 'overloaded':
       return 'Gemini ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.';
     case 'offline':
-      return 'Keine Verbindung zu Gemini. Bist du online?';
+      return 'Du bist offline. Rezeptideen gibt es nur mit Internetverbindung.';
+    case 'network':
+      return 'Die Verbindung zu Gemini ist abgebrochen. Lass Happen geöffnet, bis das Rezept da ist, und versuch es noch einmal. Klappt es weiterhin nicht, blockiert vielleicht ein Inhaltsblocker, VPN oder DNS-Filter die Adresse generativelanguage.googleapis.com.';
+    case 'timeout':
+      return `Gemini hat nicht rechtzeitig geantwortet. Versuch es noch einmal – oder wähle unter Mehr → Gemini ein schnelleres Modell (z. B. „gemini-flash-lite-latest“).`;
+    case 'reload':
+      return 'Ein Teil der App konnte nicht geladen werden – das passiert manchmal direkt nach einem Update. Lade Happen neu.';
     case 'invalid':
       return 'Die Antwort war unvollständig. Versuch es noch einmal.';
     case 'blocked':
@@ -209,31 +268,77 @@ export function geminiErrorText(kind: GeminiErrorKind, model: string): string {
 // ---------- Aufrufe (nur im Browser, mit dem lokal gespeicherten Schlüssel) ----------
 
 async function client(apiKey: string) {
-  const { GoogleGenAI } = await import('@google/genai');
-  return new GoogleGenAI({ apiKey });
+  const sdk = await import('@google/genai');
+  return { ai: new sdk.GoogleGenAI({ apiKey }), sdk };
 }
+
+/** Obergrenze für eine Rezeptanfrage; danach Abbruch mit verständlicher Meldung */
+export const REQUEST_TIMEOUT_MS = 90_000;
+
+/** 400 ohne Schlüsselproblem: Google kennt eine Einstellung der Anfrage nicht */
+const isBadRequest = (e: unknown) => statusOf(e) === 400 && !/api key|api_key/i.test(String((e as { message?: unknown })?.message ?? ''));
+
+/**
+ * Versuche von ausführlich bis schlicht. Ein Rezept braucht kein langes Nachdenken – das spart Wartezeit
+ * (lange stille Verbindungen bricht iOS gern ab). Lehnt Google eine Einstellung ab, geht es ohne sie weiter,
+ * zuletzt über die ältere Schnittstelle v1beta.
+ */
+const ATTEMPTS: { lowThinking: boolean; apiVersion?: string }[] = [
+  { lowThinking: true },
+  { lowThinking: false },
+  { lowThinking: true, apiVersion: 'v1beta' },
+  { lowThinking: false, apiVersion: 'v1beta' },
+];
 
 export async function requestRecipe(opts: { apiKey: string; model: string; request: RecipeRequest; signal?: AbortSignal }): Promise<RecipeIdea> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
+  const ctrl = new AbortController();
+  const forward = () => ctrl.abort();
+  if (opts.signal?.aborted) ctrl.abort();
+  else opts.signal?.addEventListener('abort', forward, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, REQUEST_TIMEOUT_MS);
   try {
-    const ai = await client(opts.apiKey);
-    const res = await ai.models.generateContent({
-      model: opts.model,
-      contents: buildRecipePrompt(opts.request),
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseJsonSchema: RECIPE_SCHEMA,
-        temperature: 1,
-        abortSignal: opts.signal,
-      },
-    });
+    const { ai, sdk } = await client(opts.apiKey);
+    if (ctrl.signal.aborted) throw new DOMException('abgebrochen', 'AbortError');
+    const call = (a: (typeof ATTEMPTS)[number]) =>
+      (a.apiVersion ? new sdk.GoogleGenAI({ apiKey: opts.apiKey, apiVersion: a.apiVersion }) : ai).models.generateContent({
+        model: opts.model,
+        contents: buildRecipePrompt(opts.request),
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseJsonSchema: RECIPE_SCHEMA,
+          temperature: 1,
+          ...(a.lowThinking ? { thinkingConfig: { thinkingLevel: sdk.ThinkingLevel.LOW } } : {}),
+          abortSignal: ctrl.signal,
+        },
+      });
+    let res: Awaited<ReturnType<typeof call>> | undefined;
+    let lastError: unknown;
+    for (const attempt of ATTEMPTS) {
+      try {
+        res = await call(attempt);
+        break;
+      } catch (e) {
+        if (!isBadRequest(e)) throw e;
+        lastError = e;
+      }
+    }
+    if (!res) throw lastError;
     if (!res.text) throw new GeminiError(res.promptFeedback?.blockReason ? 'blocked' : 'invalid');
     return parseRecipeIdea(res.text);
   } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    if (timedOut) throw new GeminiError('timeout', undefined, `keine Antwort nach ${REQUEST_TIMEOUT_MS / 1000} s`);
     if (opts.signal?.aborted) throw new DOMException('abgebrochen', 'AbortError');
-    throw e instanceof GeminiError ? e : new GeminiError(classifyError(e), (e as { status?: number })?.status);
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw toGeminiError(e);
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', forward);
   }
 }
 
@@ -257,12 +362,12 @@ export function pickTextModels(models: { name?: string; supportedActions?: strin
 export async function listTextModels(apiKey: string): Promise<string[]> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new GeminiError('offline');
   try {
-    const ai = await client(apiKey);
+    const { ai } = await client(apiKey);
     const pager = await ai.models.list({ config: { pageSize: 100 } });
     const all: { name?: string; supportedActions?: string[] }[] = [];
     for await (const m of pager) all.push(m);
     return pickTextModels(all);
   } catch (e) {
-    throw e instanceof GeminiError ? e : new GeminiError(classifyError(e), (e as { status?: number })?.status);
+    throw toGeminiError(e);
   }
 }

@@ -9,14 +9,14 @@ import { useUi } from '../../app/UiContext';
 import {
   DEFAULT_GEMINI_MODEL,
   FALLBACK_MODELS,
-  GeminiError,
   geminiErrorText,
   listTextModels,
+  toGeminiError,
   type GeminiErrorKind,
 } from '../../lib/gemini';
 import { fmtCount } from '../../lib/format';
 
-type Check = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; models: string[] } | { state: 'error'; kind: GeminiErrorKind };
+type Check = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; models: string[] } | { state: 'error'; kind: GeminiErrorKind; detail: string };
 
 const MODEL_NOTE: Record<string, string> = {
   'gemini-flash-latest': 'Standard · zeigt immer auf das aktuelle Flash-Modell',
@@ -43,7 +43,8 @@ export function GeminiSettings() {
       setCheck({ state: 'ok', models });
       return true;
     } catch (e) {
-      setCheck({ state: 'error', kind: e instanceof GeminiError ? e.kind : 'unknown' });
+      const ge = toGeminiError(e);
+      setCheck({ state: 'error', kind: ge.kind, detail: ge.detail ?? '' });
       return false;
     }
   };
@@ -93,6 +94,7 @@ export function GeminiSettings() {
               {check.state === 'error' && (
                 <Banner tone={check.kind === 'quota' ? 'warning' : 'danger'} icon={Warning}>
                   {geminiErrorText(check.kind, model)}
+                  {check.detail && <span className="banner__detail">Details: {check.detail}</span>}
                 </Banner>
               )}
               <div className="btn-row">

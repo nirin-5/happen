@@ -238,6 +238,12 @@
 .banner__text {
   display: block;
 }
+.banner__detail {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
 .banner__link {
   display: inline-flex;
   align-items: center;

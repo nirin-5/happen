@@ -1,0 +1,113 @@
+// Rezeptanfrage mit nachgebildeter Gemini-Bibliothek: Denk-Einstellung, Rückfall, Zeitlimit, Abbruch
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const generateContent = vi.fn();
+const versions: (string | undefined)[] = [];
+vi.mock('@google/genai', () => ({
+  GoogleGenAI: class {
+    constructor(opts: { apiVersion?: string }) {
+      versions.push(opts.apiVersion);
+    }
+    models = {
+      generateContent: (req: unknown) => generateContent(req, versions[versions.length - 1]),
+    };
+  },
+  ThinkingLevel: { LOW: 'LOW' },
+}));
+
+import { GeminiError, REQUEST_TIMEOUT_MS, requestRecipe } from './gemini';
+
+const IDEA = JSON.stringify({
+  name: 'Linsensuppe',
+  servings: 2,
+  prepMinutes: 25,
+  ingredients: [{ name: 'Linsen, rot', amount: 150, unit: 'g' }],
+  steps: ['Kochen.'],
+});
+const request = { mealLabel: 'Mittagessen', perServing: { kcal: 600, protein: 30 }, servings: 2, exclusions: [], wishes: [], note: '' };
+const run = (signal?: AbortSignal) => requestRecipe({ apiKey: 'AIza-test', model: 'gemini-flash-latest', request, signal });
+
+/** wie fetch: hängt, bis abgebrochen wird */
+const hangUntilAborted = (signal: AbortSignal) =>
+  new Promise((_, reject) => {
+    const fail = () => reject(new DOMException('aborted', 'AbortError'));
+    if (signal.aborted) fail();
+    signal.addEventListener('abort', fail);
+  });
+
+beforeEach(() => {
+  generateContent.mockReset();
+  versions.length = 0;
+});
+afterEach(() => vi.useRealTimers());
+
+describe('Rezeptanfrage', () => {
+  it('bittet um wenig Nachdenken', async () => {
+    generateContent.mockResolvedValue({ text: IDEA });
+    const idea = await run();
+    expect(idea.name).toBe('Linsensuppe');
+    expect(generateContent.mock.calls[0][0].config.thinkingConfig).toEqual({ thinkingLevel: 'LOW' });
+  });
+
+  it('fragt ohne Denk-Einstellung nach, wenn das Modell sie ablehnt', async () => {
+    generateContent
+      .mockRejectedValueOnce(Object.assign(new Error('Thinking level is not supported for this model.'), { status: 400 }))
+      .mockResolvedValueOnce({ text: IDEA });
+    await expect(run()).resolves.toMatchObject({ name: 'Linsensuppe' });
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(generateContent.mock.calls[1][0].config.thinkingConfig).toBeUndefined();
+  });
+
+  it('weicht zuletzt auf die Schnittstelle v1beta aus', async () => {
+    const unknownField = Object.assign(new Error('{"error":{"code":400,"message":"Invalid JSON payload received. Unknown name \\"responseJsonSchema\\"","status":"INVALID_ARGUMENT"}}'), { status: 400 });
+    generateContent.mockRejectedValueOnce(unknownField).mockRejectedValueOnce(unknownField).mockResolvedValueOnce({ text: IDEA });
+    await expect(run()).resolves.toMatchObject({ name: 'Linsensuppe' });
+    expect(generateContent.mock.calls.map((c) => c[1])).toEqual([undefined, undefined, 'v1beta']);
+  });
+
+  it('meldet Googles Begründung, wenn alle Versuche scheitern', async () => {
+    const unknownField = Object.assign(new Error('{"error":{"code":400,"message":"Unknown name \\"x\\"","status":"INVALID_ARGUMENT"}}'), { status: 400, name: 'ApiError' });
+    generateContent.mockRejectedValue(unknownField);
+    const e = (await run().catch((x) => x)) as GeminiError;
+    expect(e.kind).toBe('unknown');
+    expect(e.detail).toBe('ApiError: HTTP 400: INVALID_ARGUMENT: Unknown name "x"');
+    expect(generateContent).toHaveBeenCalledTimes(4);
+  });
+
+  it('fragt bei falschem Schlüssel nicht doppelt', async () => {
+    generateContent.mockRejectedValue(Object.assign(new Error('API key not valid.'), { status: 400 }));
+    await expect(run()).rejects.toMatchObject({ kind: 'key' });
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('Safari-Netzwerkabbruch wird verständlich gemeldet, mit Details', async () => {
+    generateContent.mockRejectedValue(new TypeError('Load failed'));
+    const e = (await run().catch((x) => x)) as GeminiError;
+    expect(e).toBeInstanceOf(GeminiError);
+    expect(e.kind).toBe('network');
+    expect(e.detail).toBe('TypeError: Load failed');
+  });
+
+  it('bricht nach dem Zeitlimit ab', async () => {
+    vi.useFakeTimers();
+    generateContent.mockImplementation(
+      ({ config }: { config: { abortSignal: AbortSignal } }) => hangUntilAborted(config.abortSignal),
+    );
+    const p = run().catch((x) => x);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 10);
+    expect(await p).toMatchObject({ kind: 'timeout' });
+  });
+
+  it('Abbrechen durch den Nutzer bleibt ein Abbruch', async () => {
+    const ac = new AbortController();
+    generateContent.mockImplementation(
+      ({ config }: { config: { abortSignal: AbortSignal } }) => hangUntilAborted(config.abortSignal),
+    );
+    const p = run(ac.signal).catch((x) => x);
+    await Promise.resolve();
+    ac.abort();
+    const e = await p;
+    expect(e).toBeInstanceOf(DOMException);
+    expect(e.name).toBe('AbortError');
+  });
+});

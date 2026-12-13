@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildRecipePrompt,
   classifyError,
+  errorDetail,
   GeminiError,
   geminiErrorText,
   parseRecipeIdea,
@@ -91,9 +92,33 @@ describe('Gemini: Fehler', () => {
     expect(classifyError({ status: 403, message: 'permission denied' })).toBe('key');
     expect(classifyError({ status: 404, message: 'models/x is not found' })).toBe('model');
     expect(classifyError({ status: 503, message: 'The model is overloaded' })).toBe('overloaded');
-    expect(classifyError(new TypeError('Failed to fetch'))).toBe('offline');
     expect(geminiErrorText('quota', 'm')).toMatch(/Kontingent/);
     expect(geminiErrorText('model', 'gemini-x')).toContain('„gemini-x“');
+  });
+
+  it('unterscheidet Netzwerkabbruch, Zeitüberschreitung, Ladefehler und Programmfehler', () => {
+    expect(classifyError(new TypeError('Failed to fetch'))).toBe('network');
+    expect(classifyError(new TypeError('Load failed'))).toBe('network'); // Safari
+    expect(classifyError(new TypeError('The network connection was lost.'))).toBe('network');
+    expect(classifyError(new Error('The request timed out.'))).toBe('timeout');
+    expect(classifyError(new TypeError('Importing a module script failed.'))).toBe('reload'); // Safari
+    expect(classifyError(new TypeError('Failed to fetch dynamically imported module: /happen/assets/web-x.js'))).toBe('reload');
+    // ein Programmfehler ist keine fehlende Verbindung
+    expect(classifyError(new TypeError("undefined is not an object (evaluating 'a.b')"))).toBe('unknown');
+  });
+
+  it('zeigt technische Details ohne API-Schlüssel', () => {
+    expect(errorDetail(new TypeError('Load failed'))).toBe('TypeError: Load failed');
+    expect(errorDetail({ name: 'ApiError', status: 400, message: 'bad key AIzaSyA-geheim_123 in ?key=AIzaSyA-geheim_123' })).toBe(
+      'ApiError: HTTP 400: bad key AIza… in',
+    );
+    expect(
+      errorDetail({
+        name: 'ApiError',
+        status: 400,
+        message: '{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}',
+      }),
+    ).toBe('ApiError: HTTP 400: INVALID_ARGUMENT: API key not valid. Please pass a valid API key.');
   });
 
   it('wählt Flash-Textmodelle aus der Modellliste, -latest zuerst', () => {
