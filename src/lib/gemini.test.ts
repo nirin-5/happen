@@ -8,7 +8,9 @@ import {
   parseRecipeIdea,
   parseUnit,
   pickTextModels,
+  probeFailure,
   RECIPE_SCHEMA,
+  usableModels,
 } from './gemini';
 import { ingredientPhrase, ingredientQueries, ingredientQuery, ingredientSearchText, matchIngredient, pickIngredientDoc } from './ingredientMatch';
 import { makeDoc, rankDocs } from './search';
@@ -133,6 +135,24 @@ describe('Gemini: Fehler', () => {
         { name: 'models/gemini-3.5-flash', supportedActions: ['generateContent'] },
       ]),
     ).toEqual(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash', 'gemini-3.5-flash']);
+  });
+
+  it('bietet nach der Prüfung nur Modelle an, die geantwortet haben', () => {
+    expect(
+      usableModels([
+        ['gemini-flash-latest', 'ok'],
+        ['gemini-2.0-flash', 'model'],
+        ['gemini-3.8-flash', 'quota'],
+        ['gemini-flash-lite-latest', 'overloaded'],
+      ]),
+    ).toEqual(['gemini-flash-latest', 'gemini-flash-lite-latest']);
+  });
+
+  it('nennt den passenden Grund, wenn kein Modell antwortet', () => {
+    expect(probeFailure(['model', 'key', 'quota'])).toBe('key');
+    expect(probeFailure(['quota', 'quota'])).toBe('quota');
+    expect(probeFailure(['model', 'quota'])).toBe('model');
+    expect(probeFailure(['network', 'model'])).toBe('network');
   });
 });
 

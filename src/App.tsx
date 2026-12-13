@@ -24,6 +24,7 @@ import { Progress } from './screens/progress/Progress';
 import { BodyMeasureScreen } from './screens/progress/BodyMeasureScreen';
 import { TrendSettings } from './screens/settings/TrendSettings';
 import { TemplateEditScreen, TemplatesScreen } from './screens/settings/TemplatesScreen';
+import { WorkoutTemplateEditScreen } from './screens/sport/WorkoutTemplates';
 import { RecipesScreen } from './screens/recipes/RecipesScreen';
 import { MacroSettings } from './screens/settings/MacroSettings';
 import { MealSplitSettings } from './screens/settings/MealSplitSettings';
@@ -110,6 +111,7 @@ function Shell() {
         <Route path="/mehr/ausschluss" component={ExclusionsScreen} />
         <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/vorlagen" component={TemplatesScreen} />
+        <Route path="/mehr/vorlagen/sport/:id">{(p) => <WorkoutTemplateEditScreen key={p.id} id={p.id} />}</Route>
         <Route path="/mehr/vorlagen/:id">{(p) => <TemplateEditScreen key={p.id} id={p.id} />}</Route>
         <Route path="/mehr/backup" component={BackupScreen} />
         <Route path="/mehr/speicher" component={StorageScreen} />

@@ -1,8 +1,8 @@
-// Vorlagen verwalten (E8): umbenennen, Mahlzeit ändern, Teile entfernen, löschen.
+// Vorlagen verwalten (E8): Mahlzeiten (umbenennen, Mahlzeit ändern, Teile entfernen, löschen) und Trainings.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Page } from '../../components/Page';
-import { Button, Card, EmptyState, Segmented } from '../../components/ui';
+import { Button, Card, EmptyState, ListGroup, Segmented } from '../../components/ui';
 import { TextField } from '../../components/fields';
 import { Bookmark, CaretRight, Trash } from '../../components/icons';
 import { deleteTemplate, restoreTemplate, saveTemplate, templateKcal, useTemplate, useTemplates } from '../../db/templates';
@@ -11,35 +11,65 @@ import { useUi } from '../../app/UiContext';
 import { fmtCount, fmtInt, fmtKcal } from '../../lib/format';
 import { MEAL_BY_ID, MEAL_OPTIONS, type MealId } from '../../lib/meals';
 import { entryAmountText } from '../today/EntryRow';
+import { useWorkoutTemplates } from '../../db/sport';
+import { WorkoutTemplateRows } from '../sport/WorkoutTemplates';
 
 export function TemplatesScreen() {
   const templates = useTemplates();
+  const workouts = useWorkoutTemplates();
+  if (!templates || !workouts) return <Page title="Vorlagen" back="/mehr">{null}</Page>;
   return (
     <Page title="Vorlagen" back="/mehr">
-      {templates && templates.length === 0 && (
+      {templates.length === 0 && workouts.length === 0 ? (
         <EmptyState
           icon={Bookmark}
-          text="Noch keine Vorlagen. Öffne auf der Heute-Seite eine Mahlzeit und tippe auf „Als Vorlage speichern“. Danach trägst du sie beim Hinzufügen unter „Vorlagen“ mit einem Tipp ein."
+          text="Noch keine Vorlagen. Öffne auf der Heute-Seite eine Mahlzeit und tippe auf „Als Vorlage speichern“ – oder beim Eintragen eines Trainings. Danach trägst du sie mit einem Tipp ein."
         />
-      )}
-      {templates && templates.length > 0 && (
-        <div className="list-group__items">
-          {templates.map((t) => (
-            <Link key={t.id} href={`/mehr/vorlagen/${t.id}`} className="list-row">
-              <span className="list-row__main">
-                <span className="list-row__title">{t.name}</span>
-                <span className="list-row__sub">
-                  {t.meal ? `${MEAL_BY_ID[t.meal].label} · ` : ''}
-                  {fmtCount(t.items.length, 'Teil', 'Teile')}
+      ) : (
+        <div className="stack">
+          <ListGroup
+            title="Mahlzeiten"
+            footer={templates.length === 0 ? 'Öffne auf der Heute-Seite eine Mahlzeit und tippe auf „Als Vorlage speichern“.' : undefined}
+          >
+            {templates.map((t) => (
+              <Link key={t.id} href={`/mehr/vorlagen/${t.id}`} className="list-row">
+                <span className="list-row__main">
+                  <span className="list-row__title">{t.name}</span>
+                  <span className="list-row__sub">
+                    {t.meal ? `${MEAL_BY_ID[t.meal].label} · ` : ''}
+                    {fmtCount(t.items.length, 'Teil', 'Teile')}
+                  </span>
                 </span>
-              </span>
-              <span className="list-row__value num">{fmtInt(templateKcal(t))} kcal</span>
-              <CaretRight size={16} className="list-row__chevron" aria-hidden />
-            </Link>
-          ))}
+                <span className="list-row__value num">{fmtInt(templateKcal(t))} kcal</span>
+                <CaretRight size={16} className="list-row__chevron" aria-hidden />
+              </Link>
+            ))}
+            {templates.length === 0 && <EmptyRow text="Noch keine Mahlzeit-Vorlagen" />}
+          </ListGroup>
+          <ListGroup
+            title="Sport"
+            footer={
+              workouts.length === 0
+                ? 'Beim Eintragen eines Trainings tippst du auf „Als Vorlage speichern“.'
+                : 'Ein Tipp auf eine Vorlage im Sport-Bildschirm trägt sie direkt ein.'
+            }
+          >
+            <WorkoutTemplateRows templates={workouts} />
+            {workouts.length === 0 && <EmptyRow text="Noch keine Trainingsvorlagen" />}
+          </ListGroup>
         </div>
       )}
     </Page>
+  );
+}
+
+function EmptyRow({ text }: { text: string }) {
+  return (
+    <div className="list-row">
+      <span className="list-row__main">
+        <span className="list-row__title muted">{text}</span>
+      </span>
+    </div>
   );
 }
 

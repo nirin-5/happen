@@ -1,22 +1,21 @@
 // Gemini (6.4): API-Schlüssel (nur lokal), Modellwahl, Datenschutz-Hinweis.
-import { useEffect, useId, useState } from 'react';
+// Zur Wahl stehen nur Modelle, die bei der Prüfung mit dem Schlüssel geantwortet haben.
+import { useEffect, useId, useRef, useState } from 'react';
 import { Page } from '../../components/Page';
 import { Banner, Button, Card, ExtLink } from '../../components/ui';
 import { CheckCircle, Eye, EyeSlash, Warning } from '../../components/icons';
 import { setSettings, useSettings } from '../../db/settings';
 import { useOnline } from '../../app/useOnline';
 import { useUi } from '../../app/UiContext';
-import {
-  DEFAULT_GEMINI_MODEL,
-  FALLBACK_MODELS,
-  geminiErrorText,
-  listTextModels,
-  toGeminiError,
-  type GeminiErrorKind,
-} from '../../lib/gemini';
-import { fmtCount } from '../../lib/format';
+import { checkModels, DEFAULT_GEMINI_MODEL, geminiErrorText, toGeminiError, type GeminiErrorKind } from '../../lib/gemini';
+import { fmtCount, fmtInt } from '../../lib/format';
+import { fmtDate, toISODate } from '../../lib/date';
 
-type Check = { state: 'idle' } | { state: 'checking' } | { state: 'ok'; models: string[] } | { state: 'error'; kind: GeminiErrorKind; detail: string };
+type Check =
+  | { state: 'idle' }
+  | { state: 'checking'; done: number; total: number }
+  | { state: 'ok'; usable: number; tested: number }
+  | { state: 'error'; kind: GeminiErrorKind; detail: string };
 
 const MODEL_NOTE: Record<string, string> = {
   'gemini-flash-latest': 'Standard · zeigt immer auf das aktuelle Flash-Modell',
@@ -33,27 +32,39 @@ export function GeminiSettings() {
   const [check, setCheck] = useState<Check>({ state: 'idle' });
   const saved = settings.geminiKey;
   const model = settings.geminiModel || DEFAULT_GEMINI_MODEL;
+  const verified = settings.geminiModels;
+  const autoChecked = useRef(false);
 
   useEffect(() => setCheck({ state: 'idle' }), [saved]);
 
   const test = async (key: string) => {
-    setCheck({ state: 'checking' });
+    setCheck({ state: 'checking', done: 0, total: 0 });
     try {
-      const models = await listTextModels(key);
-      setCheck({ state: 'ok', models });
-      return true;
+      const { usable, tested } = await checkModels(key, (done, total) => setCheck({ state: 'checking', done, total }));
+      const switchTo = usable.includes(model) ? null : usable[0];
+      await setSettings({ geminiModels: usable, geminiCheckedAt: Date.now(), ...(switchTo ? { geminiModel: switchTo } : {}) });
+      setCheck({ state: 'ok', usable: usable.length, tested });
+      if (switchTo) toast(`Modell auf „${switchTo}“ umgestellt`);
     } catch (e) {
       const ge = toGeminiError(e);
       setCheck({ state: 'error', kind: ge.kind, detail: ge.detail ?? '' });
-      return false;
     }
   };
+
+  // Schlüssel aus der Zeit vor der Modellprüfung: einmal von selbst prüfen
+  useEffect(() => {
+    if (!saved || settings.geminiCheckedAt != null || !online || autoChecked.current) return;
+    autoChecked.current = true;
+    test(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, settings.geminiCheckedAt, online]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const key = draft.trim();
     if (!key) return;
-    await setSettings({ geminiKey: key });
+    autoChecked.current = true;
+    await setSettings({ geminiKey: key, geminiModels: [], geminiCheckedAt: null });
     setDraft('');
     setShow(false);
     toast('Schlüssel gespeichert');
@@ -61,13 +72,11 @@ export function GeminiSettings() {
   };
 
   const remove = async () => {
-    await setSettings({ geminiKey: '' });
+    await setSettings({ geminiKey: '', geminiModels: [], geminiCheckedAt: null });
     toast('Schlüssel gelöscht');
   };
 
-  const fetched = check.state === 'ok' && check.models.length ? check.models : null;
-  const models = fetched ? [...fetched, ...(fetched.includes(model) ? [] : [model])] : [...new Set([...FALLBACK_MODELS, model])];
-  const note = (m: string) => (fetched && !fetched.includes(m) ? 'für deinen Schlüssel nicht verfügbar – bitte ein anderes wählen' : MODEL_NOTE[m]);
+  const models = verified.length ? verified : [model];
 
   return (
     <Page title="Gemini" back="/mehr">
@@ -84,11 +93,17 @@ export function GeminiSettings() {
               <p className="secondary">
                 Gespeichert auf diesem Gerät: <span className="num">••••{saved.slice(-4)}</span>
               </p>
-              {check.state === 'checking' && <p className="secondary" role="status">Wird geprüft …</p>}
+              {check.state === 'checking' && (
+                <p className="secondary num" role="status">
+                  {check.total ? `Modelle werden geprüft … ${fmtInt(check.done)} von ${fmtInt(check.total)}` : 'Schlüssel wird geprüft …'}
+                </p>
+              )}
               {check.state === 'ok' && (
                 <p className="status-line status-line--ok" role="status">
-                  <CheckCircle size={20} weight="fill" aria-hidden /> Schlüssel funktioniert ·{' '}
-                  {fmtCount(check.models.length, 'Flash-Modell', 'Flash-Modelle')} verfügbar
+                  <CheckCircle size={20} weight="fill" aria-hidden /> Schlüssel funktioniert,{' '}
+                  {check.usable === check.tested
+                    ? `${fmtCount(check.usable, 'Modell', 'Modelle')} nutzbar`
+                    : `${fmtInt(check.usable)} von ${fmtCount(check.tested, 'Modell', 'Modellen')} nutzbar`}
                 </p>
               )}
               {check.state === 'error' && (
@@ -160,17 +175,17 @@ export function GeminiSettings() {
               >
                 <span className="choice__main">
                   <span className="choice__title">{m}</span>
-                  {note(m) && <span className="choice__sub">{note(m)}</span>}
+                  {MODEL_NOTE[m] && <span className="choice__sub">{MODEL_NOTE[m]}</span>}
                 </span>
                 {m === model && <CheckCircle size={22} weight="fill" className="choice__check" aria-hidden />}
               </button>
             ))}
           </div>
           <p className="muted small">
-            {check.state === 'ok'
-              ? 'Die Liste kommt direkt von Google und zeigt die Flash-Modelle, die dein Schlüssel nutzen kann.'
-              : 'Mit „Prüfen“ holt Happen die aktuelle Modellliste von Google.'}{' '}
-            Wie viele Anfragen das kostenlose Kontingent pro Tag erlaubt, zeigt Google AI Studio.
+            {verified.length && settings.geminiCheckedAt
+              ? `Zur Wahl stehen nur Modelle, die bei der Prüfung am ${fmtDate(toISODate(new Date(settings.geminiCheckedAt)))} mit deinem Schlüssel geantwortet haben.`
+              : 'Noch nicht geprüft. „Prüfen“ schickt jedem Flash-Modell eine kurze Testanfrage; danach stehen nur die zur Wahl, die antworten.'}{' '}
+            Jede Testanfrage zählt zum kostenlosen Kontingent, das Google AI Studio anzeigt.
           </p>
         </Card>
 

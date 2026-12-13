@@ -27,6 +27,9 @@ export interface Settings {
   acceptedTdee: number | null;
   geminiKey: string;
   geminiModel: string;
+  /** Modelle, die bei der letzten Prüfung mit dem Schlüssel funktioniert haben */
+  geminiModels: string[];
+  geminiCheckedAt: number | null;
   lastBackupAt: number | null;
   backupBannerSnoozedUntil: number | null;
   blsVersion: string | null;
@@ -55,6 +58,8 @@ export const DEFAULT_SETTINGS: Settings = {
   acceptedTdee: null,
   geminiKey: '',
   geminiModel: 'gemini-flash-latest',
+  geminiModels: [],
+  geminiCheckedAt: null,
   lastBackupAt: null,
   backupBannerSnoozedUntil: null,
   blsVersion: null,

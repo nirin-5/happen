@@ -80,3 +80,4 @@ export { PersonSimpleHike } from '@phosphor-icons/react/dist/csr/PersonSimpleHik
 export { PersonSimpleTaiChi } from '@phosphor-icons/react/dist/csr/PersonSimpleTaiChi';
 export { TennisBall } from '@phosphor-icons/react/dist/csr/TennisBall';
 export { Rows } from '@phosphor-icons/react/dist/csr/Rows';
+export { ArrowCounterClockwise } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';

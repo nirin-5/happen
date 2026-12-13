@@ -5,7 +5,6 @@ import { UNITS, type Unit } from '../data/units';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 /** Vorauswahl, solange die Modellliste noch nicht mit dem Schlüssel abgefragt wurde */
-export const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 
 export const WISHES = ['schnell', 'warm', 'Meal-Prep', 'vegetarisch'] as const;
 export type Wish = (typeof WISHES)[number];
@@ -370,4 +369,63 @@ export async function listTextModels(apiKey: string): Promise<string[]> {
   } catch (e) {
     throw toGeminiError(e);
   }
+}
+
+// ---------- Modellprüfung: nur Modelle anbieten, die wirklich antworten ----------
+
+/** Höchstens so viele Modelle ausprobieren – jede Probe ist eine kleine Anfrage aus dem Kontingent */
+export const MAX_PROBES = 8;
+const PROBE_TIMEOUT_MS = 30_000;
+
+export type ProbeResult = 'ok' | GeminiErrorKind;
+
+/** Nutzbar: hat geantwortet oder war nur gerade überlastet (503) */
+export function usableModels(results: [string, ProbeResult][]): string[] {
+  return results.filter(([, r]) => r === 'ok' || r === 'overloaded').map(([m]) => m);
+}
+
+/** Kein Modell nutzbar: der aussagekräftigste Grund */
+export function probeFailure(results: ProbeResult[]): GeminiErrorKind {
+  for (const k of ['key', 'offline', 'network', 'reload'] as const) if (results.includes(k)) return k;
+  if (results.length && results.every((r) => r === 'quota')) return 'quota';
+  return 'model';
+}
+
+/**
+ * Schlüssel prüfen und jedes Flash-Modell mit einer winzigen Anfrage ausprobieren.
+ * Gibt die nutzbaren Modelle in der Reihenfolge der Liste zurück.
+ */
+export async function checkModels(apiKey: string, onProgress?: (done: number, total: number) => void): Promise<{ usable: string[]; tested: number }> {
+  const candidates = (await listTextModels(apiKey)).slice(0, MAX_PROBES);
+  if (!candidates.length) throw new GeminiError('model', undefined, 'keine Flash-Modelle in der Liste');
+  const { ai } = await client(apiKey);
+  const probe = async (model: string): Promise<ProbeResult> => {
+    try {
+      await ai.models.generateContent({
+        model,
+        contents: 'Antworte nur mit: ok',
+        config: { abortSignal: AbortSignal.timeout(PROBE_TIMEOUT_MS) },
+      });
+      return 'ok';
+    } catch (e) {
+      return e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : classifyError(e);
+    }
+  };
+  const results = new Map<string, ProbeResult>();
+  const queue = [...candidates];
+  let done = 0;
+  onProgress?.(0, candidates.length);
+  // drei gleichzeitig: schneller, ohne das Minutenlimit eines Modells zu reizen
+  const worker = async () => {
+    while (queue.length) {
+      const m = queue.shift()!;
+      results.set(m, await probe(m));
+      onProgress?.(++done, candidates.length);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const ordered = candidates.map((m) => [m, results.get(m)!] as [string, ProbeResult]);
+  const usable = usableModels(ordered);
+  if (!usable.length) throw new GeminiError(probeFailure(ordered.map(([, r]) => r)));
+  return { usable, tested: candidates.length };
 }

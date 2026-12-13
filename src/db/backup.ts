@@ -29,7 +29,7 @@ const TABLES = [
 type TableName = (typeof TABLES)[number];
 
 /** Gerätebezogene Einstellungen, die nicht in die Sicherung gehören (der Gemini-Schlüssel bleibt nur auf dem Gerät) */
-const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ['geminiKey', 'blsVersion', 'persistRequested', 'lastBackupAt', 'backupBannerSnoozedUntil'];
+export const LOCAL_ONLY_SETTINGS: (keyof Settings)[] = ['geminiKey', 'geminiModels', 'geminiCheckedAt', 'blsVersion', 'persistRequested', 'lastBackupAt', 'backupBannerSnoozedUntil'];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;

@@ -24,8 +24,7 @@ import { fmtInt, fmtMet } from '../../lib/format';
 import { useUi } from '../../app/UiContext';
 import { dayPath } from '../../app/routes';
 import { ACTIVITY_ICONS } from './activityIcons';
-
-const MINUTE_CHIPS = [30, 45, 60, 90];
+import { DurationField } from './DurationField';
 
 export function templateLabel(t: Pick<WorkoutTemplate, 'activityId' | 'minutes' | 'level' | 'name' | 'kcal'>): string {
   const detail = t.activityId === CUSTOM_ACTIVITY ? `${fmtInt(t.kcal ?? 0)} kcal` : INTENSITY_LABEL[t.level];
@@ -138,7 +137,7 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
                 </Chip>
               ))}
             </div>
-            <p className="muted small">Ein Tipp trägt die Vorlage direkt ein.</p>
+            <p className="muted small">Ein Tipp trägt die Vorlage direkt ein. Ändern oder löschen kannst du sie unter Mehr → Vorlagen.</p>
           </section>
         )}
 
@@ -185,14 +184,7 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
           <>
             <Card className="stack">
               <TextField label="Name (optional)" value={name} onChange={setName} placeholder="z. B. Spinning, Klettern" maxLength={60} />
-              <NumberField label="Dauer" unit="min" digits={0} integer value={minutes} onChange={setMinutes} min={1} max={600} />
-              <div className="chip-row chip-row--wrap" role="group" aria-label="Dauer wählen">
-                {MINUTE_CHIPS.map((m) => (
-                  <Chip key={m} selected={minutes === m} onClick={() => setMinutes(m)}>
-                    {m} min
-                  </Chip>
-                ))}
-              </div>
+              <DurationField minutes={minutes} onChange={setMinutes} />
               <NumberField
                 label="Aktive Kalorien"
                 unit="kcal"
@@ -219,14 +211,7 @@ export function SportScreen({ date, id }: { date: ISODate; id?: string }) {
                 </span>
               </div>
               <p className="muted small">Bei Training mit Pausen und Erklärungen eher eine Stufe niedriger wählen.</p>
-              <NumberField label="Dauer" unit="min" digits={0} integer value={minutes} onChange={setMinutes} min={1} max={600} />
-              <div className="chip-row chip-row--wrap" role="group" aria-label="Dauer wählen">
-                {MINUTE_CHIPS.map((m) => (
-                  <Chip key={m} selected={minutes === m} onClick={() => setMinutes(m)}>
-                    {m} min
-                  </Chip>
-                ))}
-              </div>
+              <DurationField minutes={minutes} onChange={setMinutes} />
             </Card>
 
           </>

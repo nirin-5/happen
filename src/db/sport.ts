@@ -96,6 +96,21 @@ export async function saveWorkoutTemplate(t: Omit<WorkoutTemplate, 'id'>): Promi
   return 'saved';
 }
 
-export async function deleteWorkoutTemplate(id: string): Promise<void> {
+export function useWorkoutTemplate(id: string): WorkoutTemplate | null | undefined {
+  return useLiveQuery(async () => (await db.workoutTemplates.get(id)) ?? null, [id]);
+}
+
+export async function updateWorkoutTemplate(t: WorkoutTemplate): Promise<void> {
+  await db.workoutTemplates.put(t);
+}
+
+/** Löscht eine Vorlage und gibt sie zum Rückgängigmachen zurück */
+export async function deleteWorkoutTemplate(id: string): Promise<WorkoutTemplate | undefined> {
+  const t = await db.workoutTemplates.get(id);
   await db.workoutTemplates.delete(id);
+  return t;
+}
+
+export async function restoreWorkoutTemplate(t: WorkoutTemplate): Promise<void> {
+  await db.workoutTemplates.put(t);
 }

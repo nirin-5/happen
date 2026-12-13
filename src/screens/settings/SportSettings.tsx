@@ -3,16 +3,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { Page } from '../../components/Page';
 import { Card, Chip, ListGroup } from '../../components/ui';
-import { Trash } from '../../components/icons';
 import { setSetting, useSettings } from '../../db/settings';
-import { deleteWorkoutTemplate, useWorkoutTemplates } from '../../db/sport';
+import { useWorkoutTemplates } from '../../db/sport';
 import { useDayContext } from '../../db/plan';
 import { ACTIVITY_BY_ID } from '../../data/activities';
 import { sportCredit, sportKcal } from '../../lib/calc/sport';
 import { todayISO } from '../../lib/date';
 import { fmtInt } from '../../lib/format';
-import { templateLabel } from '../sport/SportScreen';
-import { ACTIVITY_ICONS } from '../sport/activityIcons';
+import { WorkoutTemplateRows } from '../sport/WorkoutTemplates';
 
 const DEFAULT_SHARE = 0.5;
 
@@ -74,7 +72,7 @@ export function SportSettings() {
 
         <ListGroup
           title="Trainingsvorlagen"
-          footer="Vorlagen legst du beim Eintragen eines Trainings an. Ein Tipp auf eine Vorlage trägt sie direkt ein."
+          footer="Vorlagen legst du beim Eintragen eines Trainings an. Ein Tipp auf eine Vorlage hier öffnet sie zum Ändern oder Löschen."
         >
           {templates && templates.length === 0 && (
             <div className="list-row">
@@ -83,27 +81,7 @@ export function SportSettings() {
               </span>
             </div>
           )}
-          {templates?.map((t) => {
-            const I = ACTIVITY_ICONS[t.activityId];
-            return (
-              <div key={t.id} className="list-row list-row--icon">
-                <span className="list-row__icon" style={{ ['--row-icon-bg' as string]: 'var(--sport-circle)', ['--row-icon-fg' as string]: 'var(--sport)' }}>
-                  {I && <I size={18} weight="fill" />}
-                </span>
-                <span className="list-row__main">
-                  <span className="list-row__title">{templateLabel(t)}</span>
-                </span>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={`Vorlage ${templateLabel(t)} löschen`}
-                  onClick={() => deleteWorkoutTemplate(t.id)}
-                >
-                  <Trash size={20} />
-                </button>
-              </div>
-            );
-          })}
+          {templates && <WorkoutTemplateRows templates={templates} />}
         </ListGroup>
       </div>
     </Page>
