@@ -1,6 +1,6 @@
 // Kleine, wiederverwendbare UI-Bausteine: Karte, Icon-Kreis, Buttons, Chips, Banner, leerer Zustand.
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
-import type { Icon } from './icons';
+import { ArrowSquareOut, type Icon } from './icons';
 
 export function Card({
   children,
@@ -180,5 +180,16 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** Externer Link (neuer Tab), mit Hinweis für Screenreader */
+export function ExtLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className="link link--ext" target="_blank" rel="noopener noreferrer">
+      {children}
+      <ArrowSquareOut size={14} aria-hidden />
+      <span className="visually-hidden"> (öffnet eine externe Seite)</span>
+    </a>
   );
 }

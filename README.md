@@ -22,3 +22,10 @@ Jeder Push auf `main` wird per GitHub Actions gebaut, getestet und auf GitHub Pa
 - Open Food Facts (ODbL)
 - 2024 Adult Compendium of Physical Activities
 - DGE-Referenzwerte für die Nährstoffzufuhr
+- USDA National Nutrient Database for Standard Reference, Release 28 (Haushaltsmaße der Einheitentabelle, gemeinfrei)
+
+## Rezeptideen mit Gemini (optional)
+
+Unter Mehr → Gemini lässt sich ein eigener, kostenloser API-Schlüssel aus Google AI Studio eintragen. Er wird nur
+im Browser (IndexedDB) gespeichert und nicht ins Backup übernommen. Gemini liefert Name, Zutaten und Schritte;
+die Nährwerte berechnet Happen selbst aus dem BLS.

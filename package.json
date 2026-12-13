@@ -17,6 +17,7 @@
     "url": "git+https://github.com/nirin-5/happen.git"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@phosphor-icons/react": "^2.1.10",
     "barcode-detector": "^3.2.6",
     "dexie": "^4.4.7",

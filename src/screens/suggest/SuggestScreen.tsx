@@ -4,11 +4,14 @@ import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Banner, Button, Card, EmptyState } from '../../components/ui';
-import { Bookmark, CookingPot, Egg, Info, Prohibit, Shuffle, Sparkle, Star, type Icon } from '../../components/icons';
+import { Bookmark, CookingPot, Egg, Info, Prohibit, Robot, Shuffle, Sparkle, Star, type Icon } from '../../components/icons';
 import { useDayContext } from '../../db/plan';
 import { addSuggestion, useSuggestions } from '../../db/suggest';
 import { deleteEntries } from '../../db/diary';
 import { useUi } from '../../app/UiContext';
+import { useOnline } from '../../app/useOnline';
+import { FEATURES } from '../../app/features';
+import { useSettings } from '../../db/settings';
 import { dayPath } from '../../app/routes';
 import { buildCombo, type Suggestion, type SuggestionKind } from '../../lib/calc/suggest';
 import { relativeDayLabel, type ISODate } from '../../lib/date';
@@ -39,6 +42,9 @@ export function SuggestScreen({ date, meal }: { date: ISODate; meal: MealId }) {
   const [variant, setVariant] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const m = MEAL_BY_ID[meal];
+  const online = useOnline();
+  const { geminiKey } = useSettings();
+  const hasGemini = !!geminiKey;
 
   const combo = data && variant != null ? buildCombo(data.comboFoods, data.budget, data.exclusions, variant) : null;
 
@@ -153,6 +159,15 @@ export function SuggestScreen({ date, meal }: { date: ISODate; meal: MealId }) {
                   </p>
                 )}
               </section>
+
+              {FEATURES.gemini && hasGemini && online && (
+                <section className="stack">
+                  <h2 className="list-heading">Etwas ganz Neues</h2>
+                  <Button variant="secondary" icon={Robot} onClick={() => navigate(`/rezept-idee/${date}/${meal}`)}>
+                    Neues Rezept vorschlagen
+                  </Button>
+                </section>
+              )}
             </>
           )
         )}

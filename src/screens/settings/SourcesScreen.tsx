@@ -73,6 +73,7 @@ const SOFTWARE: [string, string][] = [
   ['barcode-detector', 'MIT'],
   ['zxing-wasm', 'MIT'],
   ['ZXing-C++', 'Apache-2.0'],
+  ['Google Gen AI SDK (@google/genai)', 'Apache-2.0'],
 ];
 
 export function SourcesScreen() {

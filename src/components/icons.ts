@@ -71,3 +71,7 @@ export { Minus } from '@phosphor-icons/react/dist/csr/Minus';
 export { SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizontal';
 export { ForkKnife } from '@phosphor-icons/react/dist/csr/ForkKnife';
 export { Egg } from '@phosphor-icons/react/dist/csr/Egg';
+export { Eye } from '@phosphor-icons/react/dist/csr/Eye';
+export { EyeSlash } from '@phosphor-icons/react/dist/csr/EyeSlash';
+export { SpinnerGap } from '@phosphor-icons/react/dist/csr/SpinnerGap';
+export { WifiSlash } from '@phosphor-icons/react/dist/csr/WifiSlash';

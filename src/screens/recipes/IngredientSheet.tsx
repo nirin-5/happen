@@ -26,9 +26,12 @@ export function IngredientSheet({
   onClose,
   onSave,
   onRemove,
+  startInPick,
 }: {
   open: boolean;
   initial?: RecipeIngredient;
+  /** Zutat ohne Lebensmittel: gleich mit der Suche (Name als Suchbegriff) beginnen */
+  startInPick?: boolean;
   onClose: () => void;
   onSave: (ing: RecipeIngredient) => void;
   onRemove?: () => void;
@@ -64,9 +67,9 @@ export function IngredientSheet({
         setManual(!auto || Math.abs(auto.grams - initial.grams) > 0.05);
       });
     } else {
-      setStage(initial ? 'amount' : 'pick');
+      setStage(initial && !startInPick ? 'amount' : 'pick');
     }
-  }, [open, initial]);
+  }, [open, initial, startInPick]);
 
   const results = useMemo<SearchDoc[]>(() => (index && query.trim() ? index.search(query, { limit: 30 }) : []), [index, query]);
 

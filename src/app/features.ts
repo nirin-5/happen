@@ -12,4 +12,6 @@ export const FEATURES = {
   recipes: true,
   /** Phase 8 */
   suggestions: true,
+  /** Phase 10 */
+  gemini: true,
 } as const;

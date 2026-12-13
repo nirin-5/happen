@@ -30,6 +30,8 @@ import { MicroSettings } from './screens/settings/MicroSettings';
 import { AdaptiveSettings } from './screens/settings/AdaptiveSettings';
 import { ExclusionsScreen } from './screens/settings/ExclusionsScreen';
 import { SuggestScreen } from './screens/suggest/SuggestScreen';
+import { RecipeIdeaScreen } from './screens/recipes/RecipeIdeaScreen';
+import { GeminiSettings } from './screens/settings/GeminiSettings';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { RecipeEditor } from './screens/recipes/RecipeEditor';
 import { requestPersistOnce } from './db/storage';
@@ -41,7 +43,7 @@ import { todayISO } from './lib/date';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Bildschirme ohne Tab-Leiste (Vollbild-Abläufe) */
-const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//];
+const FULLSCREEN = [/^\/willkommen/, /^\/hinzufuegen\//, /^\/lebensmittel\//, /^\/scannen\//, /^\/schnell\//, /^\/gewicht\//, /^\/sport\//, /^\/koerpermasse\//, /^\/rezepte\/.+/, /^\/vorschlaege\//, /^\/rezept-idee/];
 
 function Shell() {
   const { quickMenuOpen, setQuickMenuOpen } = useUi();
@@ -83,6 +85,10 @@ function Shell() {
         <Route path="/vorschlaege/:date/:meal">
           {(p) => <SuggestScreen key={`${p.date}-${p.meal}`} date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
         </Route>
+        <Route path="/rezept-idee/:date/:meal">
+          {(p) => <RecipeIdeaScreen key={`${p.date}-${p.meal}`} date={ISO.test(p.date) ? p.date : todayISO()} meal={isMealId(p.meal) ? p.meal : 'snack'} />}
+        </Route>
+        <Route path="/rezept-idee">{() => <RecipeIdeaScreen key="plan" />}</Route>
         <Route path="/rezepte" component={RecipesScreen} />
         <Route path="/rezepte/neu">{() => <RecipeEditor key="neu" />}</Route>
         <Route path="/rezepte/:id/bearbeiten">{(p) => <RecipeEditor key={`edit-${p.id}`} id={p.id} />}</Route>
@@ -97,6 +103,7 @@ function Shell() {
         <Route path="/mehr/mahlzeiten" component={MealSplitSettings} />
         <Route path="/mehr/mikros" component={MicroSettings} />
         <Route path="/mehr/verbrauch" component={AdaptiveSettings} />
+        <Route path="/mehr/gemini" component={GeminiSettings} />
         <Route path="/mehr/ausschluss" component={ExclusionsScreen} />
         <Route path="/mehr/trend" component={TrendSettings} />
         <Route path="/mehr/vorlagen" component={TemplatesScreen} />

@@ -3,7 +3,10 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Page } from '../../components/Page';
 import { Button, Chip, EmptyState } from '../../components/ui';
-import { BookOpenText, Clock, MagnifyingGlass, Plus, XCircle } from '../../components/icons';
+import { BookOpenText, Clock, MagnifyingGlass, Plus, Robot, XCircle } from '../../components/icons';
+import { useSettings } from '../../db/settings';
+import { useOnline } from '../../app/useOnline';
+import { FEATURES } from '../../app/features';
 import { allTags, useRecipes } from '../../db/recipes';
 import { missingText } from '../../lib/calc/recipe';
 import { fmtInt } from '../../lib/format';
@@ -15,6 +18,9 @@ export function RecipesScreen() {
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState<string | null>(null);
   const tags = useMemo(() => (recipes ? allTags(recipes) : []), [recipes]);
+  const online = useOnline();
+  const { geminiKey } = useSettings();
+  const showIdea = FEATURES.gemini && !!geminiKey && online;
 
   const list = useMemo(() => {
     if (!recipes) return undefined;
@@ -30,9 +36,16 @@ export function RecipesScreen() {
     <Page
       title="Rezepte"
       actions={
-        <button type="button" className="icon-btn icon-btn--accent" aria-label="Neues Rezept" onClick={() => navigate('/rezepte/neu')}>
-          <Plus size={24} weight="bold" />
-        </button>
+        <>
+          {showIdea && (
+            <button type="button" className="icon-btn icon-btn--accent" aria-label="Neues Rezept vorschlagen (Gemini)" onClick={() => navigate('/rezept-idee')}>
+              <Robot size={24} weight="bold" />
+            </button>
+          )}
+          <button type="button" className="icon-btn icon-btn--accent" aria-label="Neues Rezept" onClick={() => navigate('/rezepte/neu')}>
+            <Plus size={24} weight="bold" />
+          </button>
+        </>
       }
     >
       {recipes && recipes.length === 0 ? (
